@@ -1,7 +1,8 @@
 import AppKit
 
 // ============================================================================
-//  Встроенная инструкция «Как пользоваться» — открывается из окна выбора роли.
+//  Встроенная инструкция «Как пользоваться».
+//  Открывается из окна выбора роли и показывает прокручиваемый текст-помощь.
 // ============================================================================
 
 final class InstructionsViewController: NSViewController {
@@ -9,7 +10,7 @@ final class InstructionsViewController: NSViewController {
     override func loadView() {
         let root = GlassBackground(frame: NSRect(x: 0, y: 0, width: 600, height: 500))
 
-        // Кнопка «Назад» (ниже кружков окна)
+        // Кнопка «Назад» — возвращает на экран выбора роли.
         let back = ClosureButton { self.view.window?.contentViewController = RolePickerViewController() }
         back.title = "‹ Назад"
         back.isBordered = false
@@ -17,14 +18,16 @@ final class InstructionsViewController: NSViewController {
         back.font = .systemFont(ofSize: 15, weight: .semibold)
         back.translatesAutoresizingMaskIntoConstraints = false
 
-        // Стеклянная панель с текстом
+        // Стеклянная панель, внутри которой лежит прокручиваемый текст.
         let panel = glassPanel(cornerRadius: 20)
 
+        // Прокрутка (на случай, если текст длиннее окна).
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
 
+        // Текстовое поле — только для чтения, сам текст берём из makeText().
         let tv = NSTextView()
         tv.isEditable = false
         tv.isSelectable = true
@@ -59,9 +62,11 @@ final class InstructionsViewController: NSViewController {
         self.view = root
     }
 
-    // Сборка текста инструкции
+    // Собираем текст инструкции: заголовки, абзацы, отступы.
+    // Ниже маленькие помощники style() и add() просто упрощают добавление строк.
     static func makeText() -> NSAttributedString {
         let s = NSMutableAttributedString()
+        // style() — задаёт отступы между абзацами.
         func style(_ before: CGFloat, _ after: CGFloat) -> NSMutableParagraphStyle {
             let p = NSMutableParagraphStyle()
             p.paragraphSpacingBefore = before; p.paragraphSpacing = after; p.lineSpacing = 3
