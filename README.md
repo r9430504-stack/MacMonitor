@@ -6,6 +6,8 @@
 
 A tiny native macOS app. No browser, no Node, no dependencies. ~480 KB.
 
+### [⬇️ Download the app](https://github.com/r9430504-stack/MacMonitor/releases/latest)
+
 </div>
 
 ---
