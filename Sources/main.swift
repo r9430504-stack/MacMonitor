@@ -131,9 +131,33 @@ final class RoleRouter {
 }
 
 
+// Cleanly relaunch the app: start a fresh copy after a short delay, then quit.
+// This gives a proper foreground instance and avoids macOS's flaky auto-relaunch
+// after a permission change.
+//
+// Чистый перезапуск: запускаем свежую копию через полсекунды и закрываемся.
+// Так получаем нормальный экземпляр на переднем плане (как ручной перезапуск).
+func relaunchApp() {
+    let path = Bundle.main.bundlePath
+    let task = Process()
+    task.launchPath = "/bin/sh"
+    task.arguments = ["-c", "sleep 0.5; open \"\(path)\""]   // wait, then reopen · подождать и открыть заново
+    try? task.run()
+    NSApp.terminate(nil)                                     // quit this instance · закрываем текущий
+}
+
+
 // App entry point · точка входа приложения
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
+
+    // When the app is reopened (e.g. clicking its Dock icon) — bring the window
+    // to the front. Помогает вернуть окно, если оно "пропало" в фон.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        return true
+    }
 
     // Called once when the app has launched · вызывается один раз при запуске
     func applicationDidFinishLaunching(_ notification: Notification) {

@@ -292,11 +292,11 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             let title = NSTextField(labelWithString: "Нужно разрешить «Запись экрана»")
             title.font = .systemFont(ofSize: 20, weight: .semibold); title.alignment = .center
             let steps = NSTextField(labelWithString:
-                "1. Нажми кнопку ниже\n2. Включи MacMonitor в списке\n3. Закрой приложение (⌘Q) и открой снова")
+                "1. Нажми «Открыть настройки» и включи MacMonitor в списке\n2. Вернись сюда и нажми «Я включил — перезапустить»\n\n(если macOS сама предложит «Завершить и снова открыть» — можно нажать «Позже» и использовать нашу кнопку)")
             steps.alignment = .center; steps.font = .systemFont(ofSize: 15)
             steps.textColor = .secondaryLabelColor; steps.maximumNumberOfLines = 0
 
-            // Button opens the right System Settings pane · кнопка открывает нужный раздел настроек
+            // Button 1: open the right System Settings pane · открыть нужный раздел настроек
             let btn = ClosureButton {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
                     NSWorkspace.shared.open(url)
@@ -306,7 +306,14 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             btn.bezelStyle = .rounded
             btn.controlSize = .large
 
-            let stack = NSStackView(views: [title, steps, btn])
+            // Button 2: clean restart (reliable, unlike macOS auto-relaunch) · чистый перезапуск
+            let restart = ClosureButton { relaunchApp() }
+            restart.title = "Я включил — перезапустить"
+            restart.bezelStyle = .rounded
+            restart.controlSize = .large
+            restart.keyEquivalent = "\r"                     // Enter triggers it · Enter нажимает её
+
+            let stack = NSStackView(views: [title, steps, btn, restart])
             stack.orientation = .vertical; stack.spacing = 20; stack.alignment = .centerX
             stack.translatesAutoresizingMaskIntoConstraints = false
 
