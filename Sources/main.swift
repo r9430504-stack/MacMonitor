@@ -1,52 +1,54 @@
-import AppKit   // AppKit — набор инструментов Apple для окон, кнопок, текста и т.д.
+import AppKit   // Apple's UI toolkit: windows, buttons, text… · инструменты Apple для интерфейса
 
 // ============================================================================
-//  MacMonitor — приложение, которое превращает iMac в монитор для MacBook.
+//  MacMonitor — turn an iMac into an external monitor for a MacBook.
+//  This file: app startup + the first screen where you pick the device role.
+//
+//  MacMonitor — превращает iMac в монитор для MacBook.
 //  Этот файл: запуск приложения + первый экран, где выбираешь роль устройства.
 // ============================================================================
 
 
-// --- Кнопка, которая при нажатии вызывает переданную функцию ---
-// Обычно у кнопки надо отдельно задавать "что делать при клике". Здесь мы
-// упрощаем: создаёшь кнопку и сразу передаёшь ей код (замыкание onClick).
+// A button that calls a given closure when clicked.
+// Кнопка, которая при нажатии вызывает переданную функцию (замыкание).
 final class ClosureButton: NSButton {
-    private var onClick: () -> Void = {}          // сюда запомним, что делать по клику
+    private var onClick: () -> Void = {}          // what to run on click · что делать по клику
 
     convenience init(onClick: @escaping () -> Void) {
         self.init(frame: .zero)
-        self.onClick = onClick                     // запомнили функцию
+        self.onClick = onClick                     // remember the function · запомнили функцию
         self.target = self
-        self.action = #selector(clicked)           // при клике вызвать clicked()
+        self.action = #selector(clicked)           // on click → call clicked() · при клике вызвать clicked()
     }
-    @objc private func clicked() { onClick() }      // клик → запускаем сохранённую функцию
+    @objc private func clicked() { onClick() }      // click → run stored function · клик → запускаем функцию
 }
 
 
-// --- Красивая подпись для карточки: эмодзи сверху, заголовок, мелкий текст ---
-// Возвращает "оформленный текст" (три строки с разными шрифтами/цветами).
+// Builds a styled label for a card: emoji, title, small subtitle.
+// Собирает оформленную подпись карточки: эмодзи, заголовок, мелкий текст.
 func cardTitle(emoji: String, title: String, subtitle: String) -> NSAttributedString {
     let p = NSMutableParagraphStyle()
-    p.alignment = .center                          // выравниваем по центру
+    p.alignment = .center                          // center everything · выравниваем по центру
     p.lineSpacing = 4
     let s = NSMutableAttributedString()
     s.append(NSAttributedString(string: emoji + "\n",
-        attributes: [.font: NSFont.systemFont(ofSize: 38), .paragraphStyle: p]))          // большой эмодзи
+        attributes: [.font: NSFont.systemFont(ofSize: 38), .paragraphStyle: p]))          // big emoji · большой эмодзи
     s.append(NSAttributedString(string: title + "\n",
         attributes: [.font: NSFont.systemFont(ofSize: 17, weight: .semibold),
-                     .paragraphStyle: p, .foregroundColor: NSColor.labelColor]))          // жирный заголовок
+                     .paragraphStyle: p, .foregroundColor: NSColor.labelColor]))          // bold title · жирный заголовок
     s.append(NSAttributedString(string: subtitle,
         attributes: [.font: NSFont.systemFont(ofSize: 12),
-                     .paragraphStyle: p, .foregroundColor: NSColor.secondaryLabelColor])) // серый мелкий текст
+                     .paragraphStyle: p, .foregroundColor: NSColor.secondaryLabelColor])) // grey subtitle · серый текст
     return s
 }
 
-// Собирает кнопку-карточку с эмодзи и подписью (сейчас основной вид — GlassCard,
-// эта функция оставлена как запасной простой вариант).
+// Builds a card-style button (fallback simple variant; the main look is GlassCard).
+// Собирает кнопку-карточку (запасной простой вариант; основной вид — GlassCard).
 func makeCard(emoji: String, title: String, subtitle: String, onClick: @escaping () -> Void) -> NSButton {
     let b = ClosureButton(onClick: onClick)
     b.bezelStyle = .regularSquare
     b.attributedTitle = cardTitle(emoji: emoji, title: title, subtitle: subtitle)
-    (b.cell as? NSButtonCell)?.usesSingleLineMode = false      // разрешаем несколько строк
+    (b.cell as? NSButtonCell)?.usesSingleLineMode = false      // allow multiple lines · разрешаем несколько строк
     (b.cell as? NSButtonCell)?.lineBreakMode = .byWordWrapping
     b.translatesAutoresizingMaskIntoConstraints = false
     b.heightAnchor.constraint(equalToConstant: 150).isActive = true
@@ -54,41 +56,44 @@ func makeCard(emoji: String, title: String, subtitle: String, onClick: @escaping
 }
 
 
-// --- Первый экран: "Кто это устройство — MacBook или iMac?" ---
+// First screen: "Which device is this — MacBook or iMac?"
+// Первый экран: «Кто это устройство — MacBook или iMac?»
 final class RolePickerViewController: NSViewController {
     override func loadView() {
-        // Фон со стеклянным градиентом (см. Glass.swift)
+        // Glass gradient background (see Glass.swift) · фон со стеклянным градиентом
         let root = GlassBackground(frame: NSRect(x: 0, y: 0, width: 600, height: 460))
 
-        // Крупный заголовок "MacMonitor"
+        // Big title · крупный заголовок
         let title = NSTextField(labelWithString: "MacMonitor")
         title.font = .systemFont(ofSize: 34, weight: .bold); title.alignment = .center
 
-        // Подзаголовок-вопрос
+        // Subtitle question · подзаголовок-вопрос
         let subtitle = NSTextField(labelWithString: "Кто это устройство?")
         subtitle.font = .systemFont(ofSize: 16); subtitle.textColor = .secondaryLabelColor; subtitle.alignment = .center
 
-        // ВОТ ЭТО ВЫБОР: карточка "Это MacBook" — по клику становимся отправителем.
+        // THIS IS THE CHOICE: "This MacBook" card → become the sender.
+        // ВОТ ЭТО ВЫБОР: карточка «Это MacBook» → становимся отправителем.
         let senderCard = GlassCard(emoji: "💻", title: "Это MacBook", subtitle: "Отсюда транслируем экран") {
             RoleRouter.shared.start(role: .sender, window: self.view.window)
         }
-        // ВОТ ЭТО ВЫБОР: карточка "Это iMac" — по клику становимся приёмником (экраном).
+        // THIS IS THE CHOICE: "This iMac" card → become the receiver (the screen).
+        // ВОТ ЭТО ВЫБОР: карточка «Это iMac» → становимся приёмником (экраном).
         let receiverCard = GlassCard(emoji: "🖥️", title: "Это iMac", subtitle: "Здесь показываем картинку") {
             RoleRouter.shared.start(role: .receiver, window: self.view.window)
         }
 
-        // Ставим две карточки в ряд
+        // Put the two cards in a row · ставим две карточки в ряд
         let buttons = NSStackView(views: [senderCard, receiverCard])
         buttons.orientation = .horizontal; buttons.distribution = .fillEqually; buttons.spacing = 20
 
-        // Ссылка "Как пользоваться" — открывает встроенную инструкцию
+        // "How to use" link → opens the built-in guide · ссылка «Как пользоваться»
         let help = ClosureButton { self.view.window?.contentViewController = InstructionsViewController() }
         help.title = "❔  Как пользоваться"
         help.isBordered = false
         help.contentTintColor = .controlAccentColor
         help.font = .systemFont(ofSize: 14, weight: .medium)
 
-        // Складываем всё в вертикальную колонку по центру
+        // Stack everything vertically, centered · складываем в вертикальную колонку по центру
         let stack = NSStackView(views: [title, subtitle, buttons, help])
         stack.orientation = .vertical; stack.spacing = 18; stack.alignment = .centerX
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -96,7 +101,7 @@ final class RolePickerViewController: NSViewController {
         stack.setCustomSpacing(26, after: buttons)
 
         root.addSubview(stack)
-        NSLayoutConstraint.activate([                                   // располагаем по центру окна
+        NSLayoutConstraint.activate([                                   // center in the window · по центру окна
             stack.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             stack.centerYAnchor.constraint(equalTo: root.centerYAnchor),
             buttons.widthAnchor.constraint(equalTo: root.widthAnchor, multiplier: 0.82),
@@ -106,60 +111,61 @@ final class RolePickerViewController: NSViewController {
 }
 
 
-// --- Роль устройства: либо источник (MacBook), либо приёмник (iMac) ---
+// Device role: either the sender (MacBook) or the receiver (iMac).
+// Роль устройства: либо источник (MacBook), либо приёмник (iMac).
 enum Role { case sender, receiver }
 
-// "Роутер" — переключает окно на нужный экран после выбора роли.
+// Router — switches the window to the right screen after the role is picked.
+// Роутер — переключает окно на нужный экран после выбора роли.
 final class RoleRouter {
-    static let shared = RoleRouter()                              // одна общая копия на всё приложение
+    static let shared = RoleRouter()                              // one shared instance · одна общая копия
 
     func start(role: Role, window: NSWindow?) {
-        // В зависимости от выбора создаём нужный экран:
-        // sender → SenderViewController (Sender.swift), receiver → ReceiverViewController (Receiver.swift)
+        // sender → SenderViewController, receiver → ReceiverViewController.
         let vc: NSViewController = (role == .sender) ? SenderViewController() : ReceiverViewController()
         window?.title = (role == .sender) ? "MacMonitor — источник (MacBook)" : "MacMonitor — экран (iMac)"
         window?.setContentSize(NSSize(width: 960, height: 640))
-        window?.contentViewController = vc                        // показываем выбранный экран
+        window?.contentViewController = vc                        // show the chosen screen · показываем экран
         window?.center()
     }
 }
 
 
-// --- Точка входа: с этого начинается работа приложения ---
+// App entry point · точка входа приложения
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
 
-    // Вызывается один раз, когда приложение запустилось
+    // Called once when the app has launched · вызывается один раз при запуске
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Создаём окно
+        // Create the window · создаём окно
         let w = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 600, height: 460),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
-        w.titlebarAppearsTransparent = true          // прозрачная шапка окна (стиль Apple)
+        w.titlebarAppearsTransparent = true          // transparent title bar (Apple look) · прозрачная шапка
         w.titleVisibility = .hidden
-        w.isMovableByWindowBackground = true         // окно можно таскать за любое место
+        w.isMovableByWindowBackground = true         // drag window by its background · таскать за любое место
         w.center(); w.title = "MacMonitor"
-        w.contentViewController = RolePickerViewController()   // показываем экран выбора роли
+        w.contentViewController = RolePickerViewController()   // show the role picker · экран выбора роли
         w.makeKeyAndOrderFront(nil)
         window = w
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
 
-        // Для отладки: можно сразу задать роль через переменную окружения
-        // (например: MACMON_ROLE=sender). Обычному пользователю не нужно.
+        // Debug: preset the role via an env var (e.g. MACMON_ROLE=sender). Not for normal use.
+        // Отладка: можно сразу задать роль через переменную окружения. Обычному пользователю не нужно.
         if let role = ProcessInfo.processInfo.environment["MACMON_ROLE"] {
             if role == "sender" { RoleRouter.shared.start(role: .sender, window: w) }
             else if role == "receiver" { RoleRouter.shared.start(role: .receiver, window: w) }
         }
     }
 
-    // Закрыли окно → закрываем приложение
+    // Closing the window quits the app · закрыли окно → закрываем приложение
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
 }
 
 
-// Собственно запуск: создаём приложение, назначаем ему делегата и стартуем.
+// Actual startup: create the app, set its delegate, run. · запуск приложения
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

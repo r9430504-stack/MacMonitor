@@ -1,54 +1,57 @@
 import AppKit
-import ScreenCaptureKit   // ScreenCaptureKit — захват экрана и системного звука
-import VideoToolbox        // VideoToolbox — аппаратное сжатие видео в H.264
+import ScreenCaptureKit   // capture the screen and system audio · захват экрана и системного звука
+import VideoToolbox        // hardware H.264 video compression · аппаратное сжатие видео
 import CoreMedia
 import AVFoundation
 import Network
 
 // ============================================================================
-//  ОТПРАВИТЕЛЬ (MacBook).
-//  Что делает: снимает экран → сжимает в H.264 → отправляет по кабелю на iMac.
-//  Плюс: показывает предпросмотр в окне и захватывает системный звук.
+//  THE SENDER (MacBook).
+//  Grabs the screen → compresses to H.264 → sends over the cable to the iMac.
+//  Also: shows a local preview and captures system audio.
+//
+//  ОТПРАВИТЕЛЬ (MacBook). Снимает экран → сжимает → отправляет по кабелю на iMac.
 // ============================================================================
 
 final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOutput {
 
-    // --- Что видно в окне ---
-    private let preview = VideoDisplayView(frame: .zero)                      // предпросмотр своего экрана
-    private let statusLabel = NSTextField(labelWithString: "Запускаю захват экрана…")   // строка состояния
-    private let qualitySeg = NSSegmentedControl(labels: ["Плавно", "Баланс", "Чётко", "Макс"],  // переключатель качества
+    // --- What's on screen · что видно в окне ---
+    private let preview = VideoDisplayView(frame: .zero)                      // preview of own screen · предпросмотр
+    private let statusLabel = NSTextField(labelWithString: "Запускаю захват экрана…")   // status line · строка состояния
+    private let qualitySeg = NSSegmentedControl(labels: ["Плавно", "Баланс", "Чётко", "Макс"],  // quality switch · переключатель качества
                                                 trackingMode: .selectOne, target: nil, action: nil)
 
-    // --- Захват экрана и кодек (сжатие) ---
-    private var stream: SCStream?                             // сам "поток" захвата экрана
-    private let captureQueue = DispatchQueue(label: "capture.queue")   // отдельная очередь-поток для захвата
-    private var encoder: VTCompressionSession?               // "сжиматель" в H.264
-    private var outW: Int32 = 1920                           // ширина картинки
-    private var outH: Int32 = 1080                           // высота
-    private var fps = 30                                     // кадров в секунду
-    private var bitrateMbps = 16                            // битрейт (чем больше — тем чётче и тяжелее)
+    // --- Screen capture + encoder · захват экрана и кодек ---
+    private var stream: SCStream?                             // the capture stream · сам поток захвата
+    private let captureQueue = DispatchQueue(label: "capture.queue")   // background thread for capture · отдельный поток
+    private var encoder: VTCompressionSession?               // the H.264 compressor · «сжиматель» в H.264
+    private var outW: Int32 = 1920                           // width · ширина
+    private var outH: Int32 = 1080                           // height · высота
+    private var fps = 30                                     // frames per second · кадров в секунду
+    private var bitrateMbps = 16                            // bitrate: higher = sharper & heavier · битрейт
 
-    // Пресеты качества. Каждый режим — свои ширина, кадры и битрейт.
+    // Quality presets: each mode has its own width, fps and bitrate.
+    // Пресеты качества: у каждого режима своя ширина, кадры и битрейт.
     enum Quality: Int { case smooth = 0, balance = 1, sharp = 2, max = 3 }
-    private var quality: Quality = .balance                  // по умолчанию — "Баланс"
+    private var quality: Quality = .balance                  // default · по умолчанию «Баланс»
     private func preset() -> (w: Int32, fps: Int, br: Int) {
         switch quality {
-        case .smooth:  return (1280, 30, 8)    // плавно, минимум лага
-        case .balance: return (1920, 30, 16)   // золотая середина
-        case .sharp:   return (2560, 60, 40)   // чётко
-        case .max:     return (2560, 60, 80)   // все соки (нужен кабель)
+        case .smooth:  return (1280, 30, 8)    // smooth, least lag · плавно
+        case .balance: return (1920, 30, 16)   // sweet spot · золотая середина
+        case .sharp:   return (2560, 60, 40)   // sharp · чётко
+        case .max:     return (2560, 60, 80)   // everything maxed (needs cable) · все соки
         }
     }
 
-    // --- Сеть ---
-    private var listener: NWListener?                        // "слушатель": ждёт подключения iMac
-    private var pending: [NWConnection] = []                // входящие попытки подключения
-    private var active: NWConnection?                       // выбранное рабочее соединение с iMac
-    private var forceKeyframe = false                       // флаг "пошли следующий кадр ключевым"
-    private var sendInFlight = false                        // сейчас идёт отправка? (чтобы не копить задержку)
-    private var frameCount = 0                              // счётчик кадров (для логов)
+    // --- Network · сеть ---
+    private var listener: NWListener?                        // waits for the iMac to connect · ждёт iMac
+    private var pending: [NWConnection] = []                // incoming connection attempts · входящие попытки
+    private var active: NWConnection?                       // the chosen working connection · рабочее соединение
+    private var forceKeyframe = false                       // "make next frame a keyframe" · следующий кадр — ключевой
+    private var sendInFlight = false                        // a send is in progress? · идёт отправка?
+    private var frameCount = 0                              // frame counter (for logs) · счётчик кадров
 
-    // --- Построение окна ---
+    // --- Build the window · построение окна ---
     override func loadView() {
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 620))
         preview.translatesAutoresizingMaskIntoConstraints = false
@@ -56,12 +59,12 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         statusLabel.font = .systemFont(ofSize: 14)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.alignment = .right
-        qualitySeg.selectedSegment = quality.rawValue        // подсветить текущий режим
+        qualitySeg.selectedSegment = quality.rawValue        // highlight current mode · подсветить режим
         qualitySeg.target = self
-        qualitySeg.action = #selector(qualityChanged)        // при переключении вызвать qualityChanged()
+        qualitySeg.action = #selector(qualityChanged)        // on switch → qualityChanged() · при переключении
         qualitySeg.translatesAutoresizingMaskIntoConstraints = false
 
-        // Раскладка: сверху предпросмотр, снизу переключатель качества и статус
+        // Layout: preview on top, quality switch + status at the bottom · раскладка
         root.addSubview(preview)
         root.addSubview(qualitySeg)
         root.addSubview(statusLabel)
@@ -79,7 +82,8 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         self.view = root
     }
 
-    // Пользователь нажал другую кнопку качества → перезапускаем захват с новыми настройками.
+    // User picked a different quality → restart capture with new settings.
+    // Пользователь выбрал другое качество → перезапускаем захват с новыми настройками.
     @objc private func qualityChanged() {
         guard let q = Quality(rawValue: qualitySeg.selectedSegment) else { return }
         quality = q
@@ -87,43 +91,48 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         restartCapture()
     }
 
+    // Stop the old capture/encoder and start again with the chosen quality.
     // Останавливаем старый захват/кодек и запускаем заново под выбранное качество.
     private func restartCapture() {
         Task {
             if let s = stream { try? await s.stopCapture(); stream = nil }
             if let enc = encoder { VTCompressionSessionInvalidate(enc); encoder = nil }
             await startCapture()
-            forceKeyframe = true          // сразу отправим ключевой кадр, чтобы картинка появилась мгновенно
+            forceKeyframe = true          // send a keyframe right away · сразу отправим ключевой кадр
         }
     }
 
-    // Окно появилось на экране → начинаем слушать сеть и захватывать экран.
+    // Window appeared → start listening and capturing · окно появилось → слушаем сеть и снимаем экран
     override func viewDidAppear() {
         super.viewDidAppear()
-        startListener()                   // ждём iMac
-        Task { await startCapture() }     // начинаем снимать экран
+        startListener()                   // wait for the iMac · ждём iMac
+        Task { await startCapture() }     // start capturing the screen · начинаем захват
     }
 
-    // Обновить строку состояния (обязательно на главном потоке — там рисуется интерфейс).
+    // Update the status line (must be on the main thread — that's where UI is drawn).
+    // Обновить строку состояния (обязательно на главном потоке).
     private func status(_ t: String) { DispatchQueue.main.async { self.statusLabel.stringValue = t } }
 
 
-    // ---- СЕТЬ: ждём подключения iMac и объявляем себя по кабелю ----
+    // ---- NETWORK: wait for the iMac and advertise ourselves over the cable ----
+    // ---- СЕТЬ: ждём iMac и объявляем себя по кабелю ----
     private func startListener() {
         do {
-            let l = try NWListener(using: makeNetParams())      // только кабель (см. Protocol.swift)
+            let l = try NWListener(using: makeNetParams())      // cable only (see Protocol.swift) · только кабель
             let name = Host.current().localizedName ?? "MacBook"
-            l.service = NWListener.Service(name: name, type: kServiceType)   // объявляем "позывной" в сети
+            l.service = NWListener.Service(name: name, type: kServiceType)   // advertise our call sign · объявляем позывной
 
+            // When the iMac connects (sometimes via several wired paths at once):
             // Когда iMac подключается (иногда сразу по нескольким проводным путям):
             l.newConnectionHandler = { [weak self] conn in
                 guard let self else { return }
                 mlog("newConnection from \(String(describing: conn.endpoint))")
-                self.pending.append(conn)                       // запоминаем попытку
+                self.pending.append(conn)                       // remember the attempt · запоминаем попытку
                 conn.stateUpdateHandler = { st in
                     switch st {
                     case .ready:
-                        // Соединение реально заработало → делаем его рабочим, остальные закрываем.
+                        // This connection actually works → make it active, cancel the rest.
+                        // Связь реально заработала → делаем рабочей, остальные закрываем.
                         if self.active !== conn {
                             mlog("connection READY -> \(String(describing: conn.endpoint))")
                             let old = self.active
@@ -134,7 +143,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
                             self.pending = [conn]
                             self.status("iMac подключён — идёт трансляция ✅")
                         }
-                    case .failed(let e):                        // связь оборвалась
+                    case .failed(let e):                        // connection dropped · связь оборвалась
                         mlog("connection failed: \(e)")
                         self.pending.removeAll { $0 === conn }
                         if self.active === conn { self.active = nil; self.status("Связь прервалась, жду iMac…") }
@@ -154,51 +163,56 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
                     self?.status("Жду iMac в сети… (открой MacMonitor на iMac)")
                 }
             }
-            l.start(queue: self.captureQueue)                   // запускаем слушатель
+            l.start(queue: self.captureQueue)                   // start the listener · запускаем слушатель
             listener = l
         } catch {
             status("Не удалось открыть сеть: \(error.localizedDescription)")
         }
     }
 
-    // Отправить данные на iMac. allowDrop = можно ли пропустить (для видео — да, чтобы
-    // не копить задержку, если сеть не успевает; для звука — нет).
+    // Send data to the iMac. allowDrop = may we skip it? For video yes (avoid
+    // building up latency if the network can't keep up); for audio no.
+    //
+    // Отправить данные. allowDrop = можно ли пропустить (видео — да, звук — нет).
     private func sendData(_ data: Data, allowDrop: Bool) {
         guard let conn = active, conn.state == .ready else { return }
-        if allowDrop && sendInFlight { return }     // предыдущая отправка ещё идёт — пропускаем кадр
+        if allowDrop && sendInFlight { return }     // previous send still running — skip · пропускаем кадр
         sendInFlight = true
         conn.send(content: data, completion: .contentProcessed { [weak self] err in
             if let err { mlog("SEND ERROR: \(err)") }
-            self?.sendInFlight = false               // отправка завершена — можно слать следующее
+            self?.sendInFlight = false               // send done — can send next · можно слать следующее
         })
     }
 
-    // Звук отправляем всегда, без пропусков (иначе будут щелчки и провалы).
+    // Audio is always sent, never dropped (otherwise clicks and gaps).
+    // Звук отправляем всегда, без пропусков (иначе щелчки и провалы).
     private func sendAudio(_ data: Data) {
         guard let conn = active, conn.state == .ready else { return }
         conn.send(content: data, completion: .contentProcessed { _ in })
     }
 
+    // A chunk of system audio arrived → pack and send it.
+    // Packet: [sampleRate][channels][frames][audio per channel, float32].
+    //
     // Пришёл кусок системного звука → упаковываем и отправляем.
-    // Формат пакета: [частота][число каналов][число сэмплов][звук по каналам, float32].
     private func handleAudio(_ sb: CMSampleBuffer) {
         guard active?.state == .ready,
               let fmtDesc = CMSampleBufferGetFormatDescription(sb),
               let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fmtDesc)?.pointee else { return }
-        let sr = UInt32(asbd.mSampleRate)                        // частота (обычно 48000)
-        let channels = Int(asbd.mChannelsPerFrame)              // каналов (обычно 2 — стерео)
+        let sr = UInt32(asbd.mSampleRate)                        // sample rate (usually 48000) · частота
+        let channels = Int(asbd.mChannelsPerFrame)              // channels (usually 2 = stereo) · каналов
         guard channels > 0 else { return }
         let nonInterleaved = (asbd.mFormatFlags & kAudioFormatFlagIsNonInterleaved) != 0
         do {
             try sb.withAudioBufferList { abl, _ in
-                var planes = [Data]()                            // звук, разложенный по каналам
+                var planes = [Data]()                            // audio split per channel · звук по каналам
                 var frames = 0
-                if nonInterleaved {                              // каналы уже отдельными "дорожками"
+                if nonInterleaved {                              // channels are already separate tracks · отдельные дорожки
                     for b in abl {
                         if let d = b.mData { planes.append(Data(bytes: d, count: Int(b.mDataByteSize))) }
                     }
                     frames = planes.first.map { $0.count / 4 } ?? 0
-                } else {                                         // каналы чередуются — разделяем сами
+                } else {                                         // channels interleaved — split them · чередуются — разделяем
                     guard let b = abl.first, let d = b.mData else { return }
                     frames = Int(b.mDataByteSize) / 4 / channels
                     let src = d.assumingMemoryBound(to: Float.self)
@@ -220,53 +234,58 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     }
 
 
-    // ---- ЗАХВАТ ЭКРАНА ----
+    // ---- SCREEN CAPTURE · ЗАХВАТ ЭКРАНА ----
     private func startCapture() async {
         do {
+            // Ask the system for the list of displays and take the main one.
             // Спрашиваем у системы список экранов и берём главный.
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
             guard let display = content.displays.first else { status("Не найден экран для захвата"); return }
 
-            // Берём настройки из выбранного пресета качества.
+            // Take settings from the chosen quality preset · берём настройки из пресета
             let p = preset()
             outW = p.w; fps = p.fps; bitrateMbps = p.br
+            // Height from the screen's aspect ratio (even number — required by the codec).
             // Высоту считаем по пропорциям экрана (чётное число — требование кодека).
             let ratio = Double(display.height) / Double(display.width)
             outH = Int32((Double(outW) * ratio / 2).rounded() * 2)
             mlog("quality \(quality.rawValue): \(outW)x\(outH) @\(fps)fps \(bitrateMbps)Mbps")
 
-            setupEncoder()                                       // готовим сжиматель H.264
+            setupEncoder()                                       // prepare the H.264 compressor · готовим кодек
 
-            // Настраиваем сам захват экрана.
+            // Configure the capture itself · настраиваем захват
             let filter = SCContentFilter(display: display, excludingWindows: [])
             let config = SCStreamConfiguration()
             config.width = Int(outW)
             config.height = Int(outH)
-            config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(fps))   // сколько кадров в секунду
+            config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(fps))   // frames per second · кадров/сек
             config.pixelFormat = kCVPixelFormatType_32BGRA
             config.queueDepth = 5
-            config.showsCursor = true                            // показывать курсор мыши
-            // Системный звук:
+            config.showsCursor = true                            // show the mouse cursor · показывать курсор
+            // System audio · системный звук:
             config.capturesAudio = true
             config.sampleRate = 48000
             config.channelCount = 2
-            config.excludesCurrentProcessAudio = true            // не захватывать звук самого приложения
+            config.excludesCurrentProcessAudio = true            // don't capture our own sound · не захватывать свой звук
 
-            // Запускаем поток захвата. Кадры и звук будут приходить в stream(...didOutputSampleBuffer...).
+            // Start capturing. Frames and audio arrive in stream(...didOutputSampleBuffer...).
+            // Запускаем захват. Кадры и звук приходят в stream(...didOutputSampleBuffer...).
             let s = SCStream(filter: filter, configuration: config, delegate: self)
-            try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: captureQueue)   // видео
-            try s.addStreamOutput(self, type: .audio, sampleHandlerQueue: captureQueue)    // звук
+            try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: captureQueue)   // video · видео
+            try s.addStreamOutput(self, type: .audio, sampleHandlerQueue: captureQueue)    // audio · звук
             try await s.startCapture()
             stream = s
             mlog("capture STARTED \(outW)x\(outH)")
             status("Захват идёт. Жду iMac в сети…")
         } catch {
-            // Скорее всего не выдано разрешение "Запись экрана" — покажем понятную подсказку.
+            // Most likely Screen Recording permission is missing — show a clear hint.
+            // Скорее всего не выдано разрешение «Запись экрана» — покажем подсказку.
             mlog("capture ERROR: \(error)")
             showPermissionHelp()
         }
     }
 
+    // Help screen shown if the system didn't grant screen recording access.
     // Экран-подсказка, если система не дала доступ к записи экрана.
     private func showPermissionHelp() {
         DispatchQueue.main.async {
@@ -277,7 +296,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             steps.alignment = .center; steps.font = .systemFont(ofSize: 15)
             steps.textColor = .secondaryLabelColor; steps.maximumNumberOfLines = 0
 
-            // Кнопка открывает нужный раздел системных настроек
+            // Button opens the right System Settings pane · кнопка открывает нужный раздел настроек
             let btn = ClosureButton {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
                     NSWorkspace.shared.open(url)
@@ -304,18 +323,18 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     }
 
 
-    // ---- КОДЕК H.264 (аппаратное сжатие) ----
+    // ---- H.264 ENCODER (hardware) · КОДЕК H.264 ----
     private func setupEncoder() {
         var session: VTCompressionSession?
-        VTCompressionSessionCreate(                              // создаём "сжиматель" нужного размера
+        VTCompressionSessionCreate(                              // create a compressor of the given size · создаём сжиматель
             allocator: kCFAllocatorDefault, width: outW, height: outH,
             codecType: kCMVideoCodecType_H264, encoderSpecification: nil,
             imageBufferAttributes: nil, compressedDataAllocator: nil,
             outputCallback: nil, refcon: nil, compressionSessionOut: &session)
         guard let session else { status("Не удалось создать кодек"); return }
-        // Настройки под "живую" трансляцию с низкой задержкой:
-        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)            // реальное время
-        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse) // без перестановки кадров
+        // Settings tuned for low-latency live streaming · настройки для «живой» трансляции:
+        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)            // real time · реальное время
+        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse) // no reordering · без перестановки
         VTSessionSetProperty(session, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_High_AutoLevel)
         VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: bitrateMbps * 1_000_000))
         VTSessionSetProperty(session, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: NSNumber(value: fps * 4))
@@ -324,17 +343,18 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         encoder = session
     }
 
-    // ---- СЮДА ПРИХОДЯТ КАДРЫ ЭКРАНА И ЗВУК ----
+    // ---- FRAMES OF SCREEN AND AUDIO ARRIVE HERE · СЮДА ПРИХОДЯТ КАДРЫ И ЗВУК ----
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
-        if type == .audio { handleAudio(sampleBuffer); return }   // звук — в свою функцию
-        // Дальше — кадр видео:
+        if type == .audio { handleAudio(sampleBuffer); return }   // audio → its own function · звук — в свою функцию
+        // Otherwise it's a video frame · дальше — кадр видео:
         guard type == .screen, CMSampleBufferIsValid(sampleBuffer),
               let pixel = CMSampleBufferGetImageBuffer(sampleBuffer),
               let encoder else { return }
 
-        // Показываем этот же кадр в предпросмотре у себя
+        // Show the same frame in our own preview · показываем кадр в предпросмотре
         DispatchQueue.main.async { self.preview.enqueue(sampleBuffer) }
 
+        // If needed, ask for the next frame to be a keyframe (full frame).
         // Если надо — просим сделать следующий кадр ключевым (полным).
         let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
         var props: CFDictionary? = nil
@@ -342,12 +362,13 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             forceKeyframe = false
             props = [kVTEncodeFrameOptionKey_ForceKeyFrame: kCFBooleanTrue!] as CFDictionary
         }
+        // Send the frame to be compressed. When done, the closure runs with the ready frame.
         // Отдаём кадр на сжатие. Когда сожмётся — вызовется замыкание с готовым кадром.
         VTCompressionSessionEncodeFrame(
             encoder, imageBuffer: pixel, presentationTimeStamp: pts, duration: .invalid,
             frameProperties: props, infoFlagsOut: nil) { [weak self] status, _, sbuf in
             guard status == noErr, let sbuf, let self else { return }
-            self.captureQueue.async { self.handleEncoded(sbuf) }   // сжатый кадр → отправляем
+            self.captureQueue.async { self.handleEncoded(sbuf) }   // compressed frame → send · сжатый кадр → отправляем
         }
     }
 
@@ -355,24 +376,28 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         status("Захват остановлен: \(error.localizedDescription)")
     }
 
-    // ---- СЖАТЫЙ КАДР ГОТОВ → ОТПРАВЛЯЕМ В СЕТЬ ----
+    // ---- COMPRESSED FRAME READY → SEND IT · СЖАТЫЙ КАДР ГОТОВ → ОТПРАВЛЯЕМ ----
     private func handleEncoded(_ sbuf: CMSampleBuffer) {
         guard active?.state == .ready else { return }
-        let key = isKeyframe(sbuf)                               // это ключевой (полный) кадр?
+        let key = isKeyframe(sbuf)                               // is it a keyframe (full frame)? · ключевой кадр?
         frameCount += 1
         if key || frameCount % 60 == 0 { mlog("encoded frame #\(frameCount) key=\(key) -> sending") }
         var out = Data()
-        // К ключевому кадру прикладываем настройки (SPS/PPS), чтобы iMac мог начать декод.
+        // Attach settings (SPS/PPS) to keyframes so the iMac can start decoding.
+        // К ключевому кадру прикладываем настройки (SPS/PPS), чтобы iMac начал декод.
         if key, let fmt = CMSampleBufferGetFormatDescription(sbuf), let (sps, pps) = extractParams(fmt) {
             out.append(packMessage(.params, packParams(sps: sps, pps: pps)))
         }
-        if let avcc = avccData(sbuf) {                          // сами байты кадра
+        if let avcc = avccData(sbuf) {                          // the frame bytes · сами байты кадра
             out.append(packMessage(.frame, avcc))
         }
-        if !out.isEmpty { sendData(out, allowDrop: !key) }      // ключевые не пропускаем, обычные можно
+        if !out.isEmpty { sendData(out, allowDrop: !key) }      // never drop keyframes · ключевые не пропускаем
     }
 
-    // Ключевой кадр — это полный кадр (без него картинку не начать). Проверяем метку "NotSync".
+    // A keyframe is a full frame (you can't start the picture without one).
+    // We check the "NotSync" attachment.
+    //
+    // Ключевой кадр — полный кадр (без него картинку не начать).
     private func isKeyframe(_ sbuf: CMSampleBuffer) -> Bool {
         guard let arr = CMSampleBufferGetSampleAttachmentsArray(sbuf, createIfNecessary: false),
               CFArrayGetCount(arr) > 0 else { return true }
@@ -384,6 +409,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         return true
     }
 
+    // Extract the SPS and PPS settings from a frame (the receiver needs them to decode).
     // Достаём из кадра настройки SPS и PPS (нужны приёмнику для распаковки).
     private func extractParams(_ fmt: CMFormatDescription) -> (Data, Data)? {
         var spsPtr: UnsafePointer<UInt8>? = nil; var spsSize = 0; var count = 0; var nalLen: Int32 = 0
@@ -398,6 +424,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         return (Data(bytes: sp, count: spsSize), Data(bytes: pp, count: ppsSize))
     }
 
+    // Extract the compressed bytes from a frame (AVCC format).
     // Достаём из кадра сами сжатые байты (формат AVCC).
     private func avccData(_ sbuf: CMSampleBuffer) -> Data? {
         guard let bb = CMSampleBufferGetDataBuffer(sbuf) else { return nil }

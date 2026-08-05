@@ -1,33 +1,37 @@
 import AppKit
 import Network
 import CoreMedia
-import AVFoundation    // AVFoundation — здесь для воспроизведения звука (AVAudioEngine)
+import AVFoundation    // used here to play the audio (AVAudioEngine) · для воспроизведения звука
 
 // ============================================================================
-//  ПРИЁМНИК (iMac).
-//  Что делает: находит MacBook по кабелю → принимает кадры H.264 → показывает
-//  их на весь экран. И проигрывает пришедший звук.
+//  THE RECEIVER (iMac).
+//  Finds the MacBook over the cable → receives H.264 frames → shows them
+//  full-screen. Also plays the incoming audio.
+//
+//  ПРИЁМНИК (iMac). Находит MacBook по кабелю → принимает кадры → показывает
+//  на весь экран. И проигрывает пришедший звук.
 // ============================================================================
 
 final class ReceiverViewController: NSViewController {
 
-    private let videoView = VideoDisplayView(frame: .zero)      // сюда рисуем видео
-    private let hint = NSTextField(labelWithString: "Ищу MacBook по кабелю…\nПроверь, что Маки соединены сетевым кабелем,\nи на MacBook выбрано «Это MacBook».")   // подсказка, пока нет картинки
+    private let videoView = VideoDisplayView(frame: .zero)      // draw video here · сюда рисуем видео
+    private let hint = NSTextField(labelWithString: "Ищу MacBook по кабелю…\nПроверь, что Маки соединены сетевым кабелем,\nи на MacBook выбрано «Это MacBook».")   // hint shown until the picture arrives · подсказка
 
-    private var browser: NWBrowser?                            // "искалка" MacBook в сети
-    private var connection: NWConnection?                      // соединение с MacBook
-    private let netQueue = DispatchQueue(label: "receiver.net")   // отдельный поток для сети
+    private var browser: NWBrowser?                            // finds the MacBook in the network · «искалка»
+    private var connection: NWConnection?                      // connection to the MacBook · соединение
+    private let netQueue = DispatchQueue(label: "receiver.net")   // background thread for networking · поток для сети
 
-    private var buffer = [UInt8]()                            // сюда копим пришедшие байты
-    private var format: CMVideoFormatDescription?             // настройки видео (придут первыми)
-    private var didAutoFull = false                          // уже разворачивали на весь экран?
+    private var buffer = [UInt8]()                            // collect incoming bytes here · копим байты
+    private var format: CMVideoFormatDescription?             // video settings (arrive first) · настройки видео
+    private var didAutoFull = false                          // already went full-screen? · уже развернули?
 
-    // --- Звук ---
-    private let engine = AVAudioEngine()                      // звуковой движок
-    private let player = AVAudioPlayerNode()                  // "проигрыватель" кусочков звука
-    private var audioFormat: AVAudioFormat?                   // формат звука (частота/каналы)
+    // --- Audio · Звук ---
+    private let engine = AVAudioEngine()                      // audio engine · звуковой движок
+    private let player = AVAudioPlayerNode()                  // plays chunks of audio · проигрыватель кусочков
+    private var audioFormat: AVAudioFormat?                   // audio format (rate/channels) · формат звука
 
-    // --- Построение окна: чёрный фон + видео на весь экран + подсказка по центру ---
+    // --- Build the window: black background + full-screen video + centered hint ---
+    // --- Построение окна: чёрный фон + видео + подсказка по центру ---
     override func loadView() {
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 640))
         root.wantsLayer = true
@@ -52,20 +56,20 @@ final class ReceiverViewController: NSViewController {
             hint.centerYAnchor.constraint(equalTo: root.centerYAnchor),
         ])
 
-        // Клик по экрану — включить/выключить полноэкранный режим.
+        // Click the screen to toggle full-screen · клик по экрану — полноэкранный режим
         root.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(toggleFull)))
         self.view = root
     }
 
     @objc private func toggleFull() { view.window?.toggleFullScreen(nil) }
 
-    // Окно появилось → начинаем искать MacBook.
+    // Window appeared → start looking for the MacBook · окно появилось → ищем MacBook
     override func viewDidAppear() {
         super.viewDidAppear()
         startBrowsing()
     }
 
-    // Показать/спрятать подсказку (nil = спрятать). Всегда на главном потоке.
+    // Show/hide the hint (nil = hide). Always on the main thread. · показать/спрятать подсказку
     private func setHint(_ text: String?) {
         DispatchQueue.main.async {
             self.hint.stringValue = text ?? ""
@@ -73,11 +77,12 @@ final class ReceiverViewController: NSViewController {
         }
     }
 
-    // ---- ПОИСК MacBook по кабелю (Bonjour) ----
+    // ---- FIND THE MacBook over the cable (Bonjour) · ПОИСК MacBook по кабелю ----
     private func startBrowsing() {
-        let b = NWBrowser(for: .bonjour(type: kServiceType, domain: nil), using: makeNetParams())   // только кабель
+        let b = NWBrowser(for: .bonjour(type: kServiceType, domain: nil), using: makeNetParams())   // cable only · только кабель
         b.browseResultsChangedHandler = { [weak self] results, _ in
-            // Нашли MacBook и ещё ни к кому не подключены → подключаемся к первому.
+            // Found the MacBook and not connected yet → connect to the first one.
+            // Нашли MacBook и ещё не подключены → подключаемся к первому.
             guard let self, self.connection == nil, let first = results.first else { return }
             self.connect(to: first.endpoint)
         }
@@ -88,7 +93,7 @@ final class ReceiverViewController: NSViewController {
         browser = b
     }
 
-    // Подключаемся к найденному MacBook.
+    // Connect to the found MacBook · подключаемся к найденному MacBook
     private func connect(to endpoint: NWEndpoint) {
         setHint("Нашёл MacBook, подключаюсь…")
         let conn = NWConnection(to: endpoint, using: makeNetParams())
@@ -102,66 +107,71 @@ final class ReceiverViewController: NSViewController {
         }
         connection = conn
         conn.start(queue: netQueue)
-        receiveLoop(conn)                 // начинаем читать данные
+        receiveLoop(conn)                 // start reading data · начинаем читать данные
     }
 
-    // Сброс, если связь пропала — чтобы можно было найти MacBook заново.
+    // Reset if the link is lost — so we can find the MacBook again.
+    // Сброс, если связь пропала — чтобы найти MacBook заново.
     private func reset() {
         connection = nil
         buffer.removeAll()
         format = nil
     }
 
-    // ---- ЧИТАЕМ БАЙТЫ ИЗ СЕТИ (по кругу) ----
+    // ---- READ BYTES FROM THE NETWORK (in a loop) · ЧИТАЕМ БАЙТЫ (по кругу) ----
     private func receiveLoop(_ conn: NWConnection) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] data, _, isComplete, error in
             guard let self else { return }
-            if let data, !data.isEmpty { self.appendAndParse(data) }         // разбираем пришедшее
+            if let data, !data.isEmpty { self.appendAndParse(data) }         // parse what arrived · разбираем
             if error != nil || isComplete { self.setHint("Соединение закрыто. Ищу MacBook заново…"); self.reset(); return }
-            self.receiveLoop(conn)                                          // ждём следующую порцию
+            self.receiveLoop(conn)                                          // wait for the next chunk · ждём ещё
         }
     }
 
-    // Складываем байты в буфер и вырезаем из него целые сообщения (по нашему "конверту").
+    // Add bytes to the buffer and cut out whole messages (by our "envelope" header).
+    // Складываем байты в буфер и вырезаем целые сообщения по «конверту».
     private func appendAndParse(_ data: Data) {
         buffer.append(contentsOf: data)
         var offset = 0
-        while buffer.count - offset >= 5 {                     // хватает ли на заголовок (5 байт)?
-            let type = buffer[offset]                           // что это за сообщение
-            let len = (Int(buffer[offset+1]) << 24) | (Int(buffer[offset+2]) << 16) |    // длина данных
+        while buffer.count - offset >= 5 {                     // enough for the 5-byte header? · хватает на заголовок?
+            let type = buffer[offset]                           // what kind of message · что за сообщение
+            let len = (Int(buffer[offset+1]) << 24) | (Int(buffer[offset+2]) << 16) |    // data length · длина данных
                       (Int(buffer[offset+3]) << 8) | Int(buffer[offset+4])
             let total = 5 + len
-            if buffer.count - offset < total { break }          // сообщение пришло не целиком — ждём ещё
+            if buffer.count - offset < total { break }          // message not complete yet — wait · пришло не целиком
             let payload = Array(buffer[(offset+5)..<(offset+total)])
-            handle(type: type, payload: payload)                // обрабатываем одно сообщение
+            handle(type: type, payload: payload)                // process one message · обрабатываем сообщение
             offset += total
         }
-        if offset > 0 { buffer.removeFirst(offset) }            // выбрасываем уже разобранное
+        if offset > 0 { buffer.removeFirst(offset) }            // drop what's already parsed · выбрасываем разобранное
     }
 
+    // Handle a message by its type: settings / video frame / audio.
     // Разбираем сообщение по типу: настройки / кадр видео / звук.
     private func handle(type: UInt8, payload: [UInt8]) {
         if type == MsgType.params.rawValue {
-            parseParams(payload)                                // запомнили настройки видео
+            parseParams(payload)                                // remember the video settings · запомнили настройки
         } else if type == MsgType.frame.rawValue {
+            // We have the settings and the frame is assembled — show it.
             // Есть настройки и кадр собрался — показываем.
             guard let fmt = format, let sb = makeSampleBuffer(avcc: Data(payload), format: fmt) else { return }
             DispatchQueue.main.async {
-                self.hint.isHidden = true                       // прячем подсказку
-                self.videoView.enqueue(sb)                      // показываем кадр
-                if !self.didAutoFull {                          // первый кадр → сразу на весь экран
+                self.hint.isHidden = true                       // hide the hint · прячем подсказку
+                self.videoView.enqueue(sb)                      // show the frame · показываем кадр
+                if !self.didAutoFull {                          // first frame → go full-screen · первый кадр → на весь экран
                     self.didAutoFull = true
                     mlog("receiver: ПЕРВЫЙ КАДР показан ✅")
                     self.view.window?.toggleFullScreen(nil)
                 }
             }
         } else if type == MsgType.audio.rawValue {
-            playAudio(payload)                                  // проигрываем звук
+            playAudio(payload)                                  // play the audio · проигрываем звук
         }
     }
 
-    // ---- ЗВУК ----
-    // Готовим звуковой движок один раз (когда узнаём частоту и число каналов).
+    // ---- AUDIO · ЗВУК ----
+    // Set up the audio engine once (when we learn the rate and channel count).
+    // Готовим звуковой движок один раз (узнав частоту и число каналов).
     private func ensureAudio(sampleRate: Double, channels: AVAudioChannelCount) {
         guard audioFormat == nil,
               let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32,
@@ -169,17 +179,18 @@ final class ReceiverViewController: NSViewController {
         else { return }
         audioFormat = fmt
         engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: fmt)   // player → колонки
+        engine.connect(player, to: engine.mainMixerNode, format: fmt)   // player → speakers · player → колонки
         do { try engine.start(); player.play(); mlog("receiver: ЗВУК запущен \(Int(sampleRate))Hz \(channels)ch ✅") }
         catch { mlog("receiver: ошибка звука: \(error)") }
     }
 
+    // An audio packet arrived → unpack it and queue it for playback.
     // Пришёл пакет звука → распаковываем и ставим в очередь на воспроизведение.
     private func playAudio(_ p: [UInt8]) {
-        guard p.count >= 9 else { return }                     // нужен заголовок (9 байт)
-        let sr = (UInt32(p[0]) << 24) | (UInt32(p[1]) << 16) | (UInt32(p[2]) << 8) | UInt32(p[3])   // частота
-        let channels = Int(p[4])                                                                    // каналов
-        let frames = Int((UInt32(p[5]) << 24) | (UInt32(p[6]) << 16) | (UInt32(p[7]) << 8) | UInt32(p[8]))  // сэмплов
+        guard p.count >= 9 else { return }                     // need the 9-byte header · нужен заголовок
+        let sr = (UInt32(p[0]) << 24) | (UInt32(p[1]) << 16) | (UInt32(p[2]) << 8) | UInt32(p[3])   // sample rate · частота
+        let channels = Int(p[4])                                                                    // channels · каналов
+        let frames = Int((UInt32(p[5]) << 24) | (UInt32(p[6]) << 16) | (UInt32(p[7]) << 8) | UInt32(p[8]))  // samples · сэмплов
         guard channels > 0, frames > 0, p.count >= 9 + channels * frames * 4 else { return }
         ensureAudio(sampleRate: Double(sr), channels: AVAudioChannelCount(channels))
         guard let fmt = audioFormat,
@@ -187,17 +198,18 @@ final class ReceiverViewController: NSViewController {
         buf.frameLength = AVAudioFrameCount(frames)
         var idx = 9
         let byteCount = frames * 4
-        for ch in 0..<channels {                               // копируем звук по каждому каналу
+        for ch in 0..<channels {                               // copy audio per channel · копируем звук по каналам
             guard let dst = buf.floatChannelData?[ch] else { break }
             p.withUnsafeBytes { raw in
                 _ = memcpy(dst, raw.baseAddress!.advanced(by: idx), byteCount)
             }
             idx += byteCount
         }
-        player.scheduleBuffer(buf, completionHandler: nil)     // отправляем на воспроизведение
+        player.scheduleBuffer(buf, completionHandler: nil)     // queue for playback · на воспроизведение
     }
 
-    // Разбираем настройки видео: [длина][sps][длина][pps] → собираем формат для декода.
+    // Parse video settings: [length][sps][length][pps] → build the decode format.
+    // Разбираем настройки видео → собираем формат для декодирования.
     private func parseParams(_ p: [UInt8]) {
         guard p.count >= 2 else { return }
         let spsLen = (Int(p[0]) << 8) | Int(p[1]); var i = 2
@@ -206,6 +218,6 @@ final class ReceiverViewController: NSViewController {
         let ppsLen = (Int(p[i]) << 8) | Int(p[i+1]); i += 2
         guard p.count >= i + ppsLen else { return }
         let pps = Data(p[i..<i+ppsLen])
-        format = makeFormat(sps: sps, pps: pps)                // теперь можем декодировать кадры
+        format = makeFormat(sps: sps, pps: pps)                // now we can decode frames · теперь можем декодировать
     }
 }

@@ -1,8 +1,10 @@
 import AppKit
 
 // ============================================================================
-//  Встроенная инструкция «Как пользоваться».
-//  Открывается из окна выбора роли и показывает прокручиваемый текст-помощь.
+//  Built-in "How to use" guide — opened from the role-picker screen; shows a
+//  scrollable help text. (The text itself is in Russian, for the app's users.)
+//
+//  Встроенная инструкция «Как пользоваться» — открывается из окна выбора роли.
 // ============================================================================
 
 final class InstructionsViewController: NSViewController {
@@ -10,7 +12,7 @@ final class InstructionsViewController: NSViewController {
     override func loadView() {
         let root = GlassBackground(frame: NSRect(x: 0, y: 0, width: 600, height: 500))
 
-        // Кнопка «Назад» — возвращает на экран выбора роли.
+        // "Back" button — returns to the role picker · кнопка «Назад» — на экран выбора роли
         let back = ClosureButton { self.view.window?.contentViewController = RolePickerViewController() }
         back.title = "‹ Назад"
         back.isBordered = false
@@ -18,16 +20,16 @@ final class InstructionsViewController: NSViewController {
         back.font = .systemFont(ofSize: 15, weight: .semibold)
         back.translatesAutoresizingMaskIntoConstraints = false
 
-        // Стеклянная панель, внутри которой лежит прокручиваемый текст.
+        // Glass panel holding the scrollable text · стеклянная панель с прокручиваемым текстом
         let panel = glassPanel(cornerRadius: 20)
 
-        // Прокрутка (на случай, если текст длиннее окна).
+        // Scroll view (in case the text is longer than the window) · прокрутка
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
 
-        // Текстовое поле — только для чтения, сам текст берём из makeText().
+        // Read-only text field; the text comes from makeText() · только для чтения
         let tv = NSTextView()
         tv.isEditable = false
         tv.isSelectable = true
@@ -62,11 +64,12 @@ final class InstructionsViewController: NSViewController {
         self.view = root
     }
 
-    // Собираем текст инструкции: заголовки, абзацы, отступы.
-    // Ниже маленькие помощники style() и add() просто упрощают добавление строк.
+    // Build the guide text: headings, paragraphs, spacing. The small helpers
+    // style() and add() below just make adding lines easier.
+    // Собираем текст инструкции; помощники style() и add() упрощают добавление строк.
     static func makeText() -> NSAttributedString {
         let s = NSMutableAttributedString()
-        // style() — задаёт отступы между абзацами.
+        // style() — spacing between paragraphs · отступы между абзацами
         func style(_ before: CGFloat, _ after: CGFloat) -> NSMutableParagraphStyle {
             let p = NSMutableParagraphStyle()
             p.paragraphSpacingBefore = before; p.paragraphSpacing = after; p.lineSpacing = 3
