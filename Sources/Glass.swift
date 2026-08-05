@@ -1,0 +1,121 @@
+import AppKit
+
+// ============================================================================
+//  Liquid Glass: цветной градиент-фон + матовые стеклянные карточки/панели.
+//  Совместимо с macOS 13 (через NSVisualEffectView), без API только-для-26.
+// ============================================================================
+
+// --- Мягкий цветной градиент, чтобы стеклу было что размывать ---
+final class GlassBackground: NSView {
+    private let gradient = CAGradientLayer()
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer = CALayer()
+        gradient.startPoint = CGPoint(x: 0, y: 1)
+        gradient.endPoint = CGPoint(x: 1, y: 0)
+        layer?.addSublayer(gradient)
+        applyColors()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() { super.layout(); gradient.frame = bounds }
+    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); applyColors() }
+
+    private func applyColors() {
+        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let cg: [CGColor]
+        if dark {
+            cg = [NSColor(srgbRed: 0.10, green: 0.12, blue: 0.26, alpha: 1).cgColor,
+                  NSColor(srgbRed: 0.06, green: 0.16, blue: 0.22, alpha: 1).cgColor,
+                  NSColor(srgbRed: 0.16, green: 0.09, blue: 0.24, alpha: 1).cgColor]
+        } else {
+            cg = [NSColor(srgbRed: 0.80, green: 0.90, blue: 1.00, alpha: 1).cgColor,
+                  NSColor(srgbRed: 0.86, green: 0.96, blue: 0.93, alpha: 1).cgColor,
+                  NSColor(srgbRed: 0.92, green: 0.87, blue: 1.00, alpha: 1).cgColor]
+        }
+        gradient.colors = cg
+    }
+}
+
+// --- Матовая стеклянная панель (контейнер) ---
+func glassPanel(cornerRadius: CGFloat = 20) -> NSVisualEffectView {
+    let v = NSVisualEffectView()
+    v.material = .hudWindow
+    v.blendingMode = .withinWindow
+    v.state = .active
+    v.wantsLayer = true
+    v.layer?.cornerRadius = cornerRadius
+    v.layer?.masksToBounds = true
+    v.layer?.borderWidth = 1
+    v.layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
+    v.translatesAutoresizingMaskIntoConstraints = false
+    return v
+}
+
+// --- Кликабельная стеклянная карточка (для выбора роли) ---
+final class GlassCard: NSView {
+    private let onClick: () -> Void
+    private let glass = glassPanel(cornerRadius: 22)
+
+    init(emoji: String, title: String, subtitle: String, onClick: @escaping () -> Void) {
+        self.onClick = onClick
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.masksToBounds = false
+        // мягкая тень для глубины
+        layer?.shadowColor = NSColor.black.cgColor
+        layer?.shadowOpacity = 0.22
+        layer?.shadowRadius = 20
+        layer?.shadowOffset = CGSize(width: 0, height: -6)
+
+        addSubview(glass)
+
+        let e = NSTextField(labelWithString: emoji); e.font = .systemFont(ofSize: 46); e.alignment = .center
+        let t = NSTextField(labelWithString: title); t.font = .systemFont(ofSize: 18, weight: .semibold); t.alignment = .center
+        let s = NSTextField(labelWithString: subtitle); s.font = .systemFont(ofSize: 12.5)
+        s.textColor = .secondaryLabelColor; s.alignment = .center; s.maximumNumberOfLines = 2
+
+        let v = NSStackView(views: [e, t, s])
+        v.orientation = .vertical; v.spacing = 7; v.alignment = .centerX
+        v.translatesAutoresizingMaskIntoConstraints = false
+        glass.addSubview(v)
+
+        NSLayoutConstraint.activate([
+            glass.topAnchor.constraint(equalTo: topAnchor),
+            glass.bottomAnchor.constraint(equalTo: bottomAnchor),
+            glass.leadingAnchor.constraint(equalTo: leadingAnchor),
+            glass.trailingAnchor.constraint(equalTo: trailingAnchor),
+            heightAnchor.constraint(equalToConstant: 175),
+            v.centerXAnchor.constraint(equalTo: glass.centerXAnchor),
+            v.centerYAnchor.constraint(equalTo: glass.centerYAnchor),
+            v.leadingAnchor.constraint(greaterThanOrEqualTo: glass.leadingAnchor, constant: 10),
+            v.trailingAnchor.constraint(lessThanOrEqualTo: glass.trailingAnchor, constant: -10),
+        ])
+
+        addTrackingArea(NSTrackingArea(rect: .zero,
+            options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: 22, cornerHeight: 22, transform: nil)
+    }
+
+    // клики по всей карточке (включая подписи)
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        return bounds.contains(local) ? self : nil
+    }
+    override func mouseEntered(with event: NSEvent) {
+        glass.layer?.borderColor = NSColor.white.withAlphaComponent(0.42).cgColor
+    }
+    override func mouseExited(with event: NSEvent) {
+        glass.layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
+    }
+    override func mouseDown(with event: NSEvent) { glass.alphaValue = 0.6 }
+    override func mouseUp(with event: NSEvent) { glass.alphaValue = 1.0; onClick() }
+}

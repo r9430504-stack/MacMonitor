@@ -1,0 +1,318 @@
+<title>MacMonitor — Инструкция</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --surface-2: #eef1f5;
+    --ink: #1a1d24; --muted: #5b6472; --border: #e1e5eb;
+    --mac: #0a6cff; --mac-soft: #e7f0ff;
+    --imac: #0f9d8f; --imac-soft: #e2f5f2;
+    --warn: #c2600a; --warn-soft: #fbeede;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131519; --surface: #1c1f26; --surface-2: #23262e;
+      --ink: #e9ebef; --muted: #99a2b1; --border: #2a2e37;
+      --mac: #4d9bff; --mac-soft: #16233a;
+      --imac: #2fd4c1; --imac-soft: #10312e;
+      --warn: #f0a94b; --warn-soft: #35270f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #131519; --surface: #1c1f26; --surface-2: #23262e;
+    --ink: #e9ebef; --muted: #99a2b1; --border: #2a2e37;
+    --mac: #4d9bff; --mac-soft: #16233a;
+    --imac: #2fd4c1; --imac-soft: #10312e;
+    --warn: #f0a94b; --warn-soft: #35270f;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6f9; --surface: #ffffff; --surface-2: #eef1f5;
+    --ink: #1a1d24; --muted: #5b6472; --border: #e1e5eb;
+    --mac: #0a6cff; --mac-soft: #e7f0ff;
+    --imac: #0f9d8f; --imac-soft: #e2f5f2;
+    --warn: #c2600a; --warn-soft: #fbeede;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 17px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 22px 80px; }
+
+  header.top { margin-bottom: 34px; }
+  .logo { font-size: 40px; line-height: 1; }
+  h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin: 12px 0 6px; text-wrap: balance; }
+  .lede { color: var(--muted); font-size: 18px; margin: 0; max-width: 60ch; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px; margin: 16px 0;
+  }
+  .need { display: flex; flex-direction: column; gap: 8px; }
+  .need b { font-weight: 600; }
+
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 6px 12px; border-radius: 999px; margin: 40px 0 4px;
+  }
+  .eyebrow.mac  { background: var(--mac-soft);  color: var(--mac); }
+  .eyebrow.imac { background: var(--imac-soft); color: var(--imac); }
+  h2 { font-size: 22px; font-weight: 650; margin: 8px 0 18px; letter-spacing: -0.01em; }
+
+  ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+  ol.steps > li {
+    counter-increment: s; position: relative;
+    padding: 0 0 20px 52px; min-height: 34px;
+  }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: 0; top: -2px;
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+  .mac  ol.steps > li::before { background: var(--mac); }
+  .imac ol.steps > li::before { background: var(--imac); }
+  ol.steps > li:not(:last-child)::after {
+    content: ""; position: absolute; left: 16px; top: 36px; bottom: 4px;
+    width: 2px; background: var(--border);
+  }
+  .steps .t { font-weight: 600; }
+  .steps .d { color: var(--muted); font-size: 15.5px; margin-top: 2px; }
+  kbd {
+    font-family: inherit; font-size: 0.85em; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1px 7px; white-space: nowrap;
+  }
+
+  .callout {
+    border-left: 3px solid var(--warn); background: var(--warn-soft);
+    border-radius: 8px; padding: 14px 16px; margin: 6px 0 4px;
+    font-size: 15.5px;
+  }
+  .callout b { color: var(--warn); }
+  code.cmd {
+    display: block; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin-top: 8px; overflow-x: auto;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13.5px; white-space: pre;
+  }
+
+  .daily { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 560px) { .daily { grid-template-columns: 1fr; } }
+  .daily .box { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface); }
+  .daily .box .h { font-weight: 650; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .daily .box.m .h { color: var(--mac); }
+  .daily .box.i .h { color: var(--imac); }
+  .daily .box .s { color: var(--muted); font-size: 15px; }
+
+  .faq { margin-top: 10px; }
+  .faq details {
+    border: 1px solid var(--border); border-radius: 10px; padding: 4px 16px; margin: 10px 0;
+    background: var(--surface);
+  }
+  .faq summary { cursor: pointer; font-weight: 600; padding: 12px 0; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::before { content: "＋"; color: var(--muted); margin-right: 10px; font-weight: 700; }
+  .faq details[open] summary::before { content: "－"; }
+  .faq .a { color: var(--muted); font-size: 15.5px; padding: 0 0 14px; }
+  .faq .a code.cmd { color: var(--ink); }
+
+  a { color: var(--mac); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+  footer { color: var(--muted); font-size: 14px; text-align: center; margin-top: 40px; }
+
+  .setup-note { color: var(--muted); font-size: 15.5px; margin: 6px 0 14px; }
+  .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 14px; margin: 14px 0; overflow-x: auto; }
+  .diagram svg { width: 100%; min-width: 480px; height: auto; display: block; }
+  .dev-body { fill: var(--surface-2); stroke: var(--border); stroke-width: 2; }
+  .dev-screen { fill: var(--ink); opacity: .8; }
+  .dev-label { fill: var(--ink); font: 600 16px -apple-system, system-ui, sans-serif; }
+  .cap { fill: var(--muted); font: 13px -apple-system, system-ui, sans-serif; }
+  .cable { fill: none; stroke: var(--imac); stroke-width: 6; stroke-linecap: round; }
+  .plug { fill: var(--imac); }
+  .ring { fill: none; stroke: var(--mac); stroke-width: 3.5; }
+  .ports { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  @media (max-width: 520px){ .ports { grid-template-columns: 1fr; } }
+  .port-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+  .port-card svg { height: 56px; width: auto; margin: 0 auto; display: block; }
+  .port-card .pt { font-weight: 600; margin-top: 10px; font-size: 15px; }
+  .port-card .ps { color: var(--muted); font-size: 13px; margin-top: 2px; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="logo">🖥️</div>
+    <h1>MacMonitor — как пользоваться</h1>
+    <p class="lede">Показывает экран MacBook на iMac — iMac становится большим монитором. Картинка <b>и звук</b> идут по <b>сетевому кабелю</b> между Маками.</p>
+  </header>
+
+  <div class="card need">
+    <div style="font-weight:650; margin-bottom:4px">Как это устроено</div>
+    <div>• Это <b>одно приложение</b> — оно стоит на обоих Маках.</div>
+    <div>• Маки соединены <b>сетевым кабелем</b> (Ethernet / Thunderbolt). Wi-Fi не используется.</div>
+    <div>• На MacBook жмёшь <b>«Это MacBook»</b> — он отдаёт картинку.</div>
+    <div>• На iMac жмёшь <b>«Это iMac»</b> — он показывает.</div>
+    <div>• Мышь и клавиатура остаются <b>на MacBook</b>. iMac — просто экран.</div>
+  </div>
+
+  <div class="card need">
+    <div style="font-weight:650; margin-bottom:4px">Один раз подготовь</div>
+    <div>• Соедини Маки <b>сетевым кабелем</b> (Ethernet, Thunderbolt или переходник USB-C→Ethernet).</div>
+    <div>• Скопируй <b>MacMonitor</b> на оба Мака (на iMac — через AirDrop).</div>
+  </div>
+
+  <div class="eyebrow" style="background:var(--surface-2); color:var(--muted)">🔌 Что и куда воткнуть</div>
+  <h2>Соединяем два Мака кабелем</h2>
+  <p class="setup-note">Кабель — единственная связь между Маками. Соедини их так:</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Схема: MacBook через переходник и кабель соединён с iMac">
+      <!-- MacBook -->
+      <rect class="dev-body" x="34" y="34" width="118" height="78" rx="8"/>
+      <rect class="dev-screen" x="42" y="42" width="102" height="62" rx="4"/>
+      <polygon class="dev-body" points="22,112 164,112 178,126 8,126"/>
+      <text class="dev-label" x="93" y="152" text-anchor="middle">MacBook</text>
+      <!-- cable 1: USB-C -->
+      <path class="cable" d="M178,112 C 214,112 226,92 258,92"/>
+      <text class="cap" x="216" y="80" text-anchor="middle">USB-C</text>
+      <!-- adapter -->
+      <rect class="dev-body" x="260" y="70" width="70" height="44" rx="8"/>
+      <text class="cap" x="295" y="140" text-anchor="middle">переходник</text>
+      <text class="cap" x="295" y="156" text-anchor="middle">USB-C → Ethernet</text>
+      <!-- cable 2: Ethernet -->
+      <path class="cable" d="M330,92 C 390,92 430,92 476,92"/>
+      <text class="cap" x="404" y="80" text-anchor="middle">сетевой кабель</text>
+      <!-- iMac -->
+      <circle class="ring" cx="494" cy="92" r="13"/>
+      <rect class="dev-body" x="508" y="26" width="150" height="96" rx="10"/>
+      <rect class="dev-screen" x="518" y="36" width="130" height="76" rx="5"/>
+      <polygon class="dev-body" points="568,122 598,122 608,146 558,146"/>
+      <rect class="dev-body" x="548" y="146" width="70" height="8" rx="4"/>
+      <text class="dev-label" x="583" y="176" text-anchor="middle">iMac</text>
+    </svg>
+  </div>
+
+  <ol class="steps">
+    <li>
+      <div class="t">Воткни переходник в MacBook</div>
+      <div class="d">В <b>USB-C</b> порт — овальный, сбоку MacBook.</div>
+    </li>
+    <li>
+      <div class="t">Воткни сетевой кабель в переходник</div>
+      <div class="d">Обычный интернет-кабель (Ethernet, RJ45).</div>
+    </li>
+    <li>
+      <div class="t">Другой конец кабеля — в iMac</div>
+      <div class="d">В <b>Ethernet</b>-порт <b>сзади</b> iMac (прямоугольный, помечен кружком на схеме).</div>
+    </li>
+  </ol>
+
+  <p class="setup-note">Как выглядят разъёмы — чтобы не перепутать:</p>
+  <div class="ports">
+    <div class="port-card">
+      <svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg" aria-label="Разъём USB-C">
+        <rect x="24" y="12" width="72" height="16" rx="8" class="plug"/>
+      </svg>
+      <div class="pt">USB-C</div>
+      <div class="ps">овальный — сторона MacBook</div>
+    </div>
+    <div class="port-card">
+      <svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg" aria-label="Разъём Ethernet RJ45">
+        <rect x="34" y="10" width="52" height="24" rx="3" class="plug"/>
+        <rect x="53" y="4" width="14" height="9" rx="2" class="plug"/>
+      </svg>
+      <div class="pt">Ethernet (RJ45)</div>
+      <div class="ps">прямоугольный с защёлкой — сторона iMac</div>
+    </div>
+  </div>
+
+  <div class="callout"><b>Важно:</b> кабель должен <b>передавать данные</b>. Тонкий шнур «только для зарядки» не подойдёт — нужен именно сетевой (Ethernet) кабель или Thunderbolt.</div>
+
+  <div class="eyebrow mac">💻 Первый раз · на MacBook</div>
+  <h2>Отдаём картинку</h2>
+  <ol class="steps">
+    <li>
+      <div class="t">Открой MacMonitor → «Это MacBook»</div>
+    </li>
+    <li>
+      <div class="t">Разреши «Запись экрана»</div>
+      <div class="d">Появится кнопка — нажми, включи <b>MacMonitor</b> в списке. Это нужно один раз, чтобы приложение видело экран.</div>
+    </li>
+    <li>
+      <div class="t">Перезапусти</div>
+      <div class="d"><kbd>⌘ Q</kbd>, открой снова, опять «Это MacBook». В окне появится твой экран — MacBook готов.</div>
+    </li>
+  </ol>
+
+  <div class="eyebrow imac">🖥️ Первый раз · на iMac</div>
+  <h2>Показываем</h2>
+  <ol class="steps">
+    <li>
+      <div class="t">Открой MacMonitor</div>
+      <div class="d">macOS может сказать, что программа «непроверенная» — это нормально, мы сделали её сами.</div>
+      <div class="callout">
+        <b>Не открывается?</b> Нажми на файле <b>правой кнопкой → «Открыть» → ещё раз «Открыть»</b>.<br>
+        Всё равно не пускает — открой <b>Терминал</b>, впиши команду, перетащи в неё файл приложения и нажми Enter (пароль не нужен):
+        <code class="cmd">xattr -cr </code>
+      </div>
+    </li>
+    <li>
+      <div class="t">Нажми «Это iMac»</div>
+      <div class="d">iMac сам найдёт MacBook в сети.</div>
+    </li>
+    <li>
+      <div class="t">Готово</div>
+      <div class="d">Картинка появится и iMac сам развернётся на весь экран. Клик или <kbd>Esc</kbd> — выйти.</div>
+    </li>
+  </ol>
+
+  <hr>
+
+  <div class="eyebrow" style="background:var(--surface-2); color:var(--muted)">⚡ Каждый день</div>
+  <h2>Дальше — быстро</h2>
+  <div class="daily">
+    <div class="box m">
+      <div class="h">💻 На MacBook</div>
+      <div class="s">Открыл MacMonitor → «Это MacBook». Всё.</div>
+    </div>
+    <div class="box i">
+      <div class="h">🖥️ На iMac</div>
+      <div class="s">Открыл MacMonitor → «Это iMac». Картинка появится сама.</div>
+    </div>
+  </div>
+  <p class="lede" style="font-size:16px; margin-top:14px">Разрешение и защиту проходишь только в первый раз — потом просто две кнопки.</p>
+
+  <div class="card need" style="margin-top:16px">
+    <div>🔊 <b>Звук</b> идёт сам, вместе с картинкой. Включи музыку или видео на MacBook — слышно из динамиков iMac. Отдельно ничего включать не надо.</div>
+  </div>
+
+  <div class="eyebrow" style="background:var(--surface-2); color:var(--muted)">🛠️ Если что-то не так</div>
+  <h2>Частые вопросы</h2>
+  <div class="faq">
+    <details>
+      <summary>iMac не находит MacBook</summary>
+      <div class="a">Проверь, что <b>сетевой кабель воткнут в оба Мака</b> и на MacBook нажата «Это MacBook». Приложение работает только по кабелю — по Wi-Fi оно намеренно не соединяется.</div>
+    </details>
+    <details>
+      <summary>Чёрный экран на iMac</summary>
+      <div class="a">Закрой MacMonitor на обоих Маках (<kbd>⌘ Q</kbd>) и открой заново: сначала «Это MacBook», потом «Это iMac».</div>
+    </details>
+    <details>
+      <summary>Картинка тормозит / рвётся</summary>
+      <div class="a">Скорее всего слабый Wi-Fi. На MacBook в окне трансляции переключи качество на <b>«Плавно»</b> — картинка станет легче и пойдёт без лага.</div>
+    </details>
+    <details>
+      <summary>На MacBook чёрный предпросмотр и просит запись экрана</summary>
+      <div class="a">Нажми «Открыть настройки записи экрана», включи MacMonitor, потом закрой приложение (<kbd>⌘ Q</kbd>) и открой снова.</div>
+    </details>
+    <details>
+      <summary>Нет звука на iMac</summary>
+      <div class="a">Проверь, что на MacBook реально что-то играет и громкость на iMac не на нуле. Звук включается сам при первой картинке — отдельной кнопки нет.</div>
+    </details>
+  </div>
+
+  <footer>MacMonitor — своя программа: экран и звук MacBook на iMac.</footer>
+</div>

@@ -1,0 +1,9 @@
+# Build output
+build/
+bin/
+
+# macOS
+.DS_Store
+
+# Icon build intermediates
+MacMonitor.iconset/

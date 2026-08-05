@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>MacMonitor</string>
+    <key>CFBundleDisplayName</key>
+    <string>MacMonitor</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.radon.macmonitor</string>
+    <key>CFBundleExecutable</key>
+    <string>MacMonitor</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>MacMonitor передаёт картинку экрана между вашими Маками по локальной сети.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_macmonitor._tcp</string>
+    </array>
+</dict>
+</plist>
