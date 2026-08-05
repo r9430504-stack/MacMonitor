@@ -17,9 +17,8 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
 
     // --- What's on screen · что видно в окне ---
     private let preview = VideoDisplayView(frame: .zero)                      // preview of own screen · предпросмотр
-    private let statusLabel = NSTextField(labelWithString: "Запускаю захват экрана…")   // status line · строка состояния
-    private let qualitySeg = NSSegmentedControl(labels: ["Плавно", "Баланс", "Чётко", "Макс"],  // quality switch · переключатель качества
-                                                trackingMode: .selectOne, target: nil, action: nil)
+    private let statusLabel = NSTextField(labelWithString: t("Запускаю захват экрана…", "Starting screen capture…"))   // status line
+    private var qualitySeg: NSSegmentedControl!                               // quality switch · переключатель качества (создаём в loadView)
 
     // --- Screen capture + encoder · захват экрана и кодек ---
     private var stream: SCStream?                             // the capture stream · сам поток захвата
@@ -59,6 +58,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         statusLabel.font = .systemFont(ofSize: 14)
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.alignment = .right
+        qualitySeg = NSSegmentedControl(labels: qualityLabels(), trackingMode: .selectOne, target: nil, action: nil)
         qualitySeg.selectedSegment = quality.rawValue        // highlight current mode · подсветить режим
         qualitySeg.target = self
         qualitySeg.action = #selector(qualityChanged)        // on switch → qualityChanged() · при переключении
@@ -87,7 +87,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     @objc private func qualityChanged() {
         guard let q = Quality(rawValue: qualitySeg.selectedSegment) else { return }
         quality = q
-        status("Меняю качество на «\(["Плавно","Баланс","Чётко","Макс"][q.rawValue])»…")
+        status(t("Меняю качество на «\(qualityLabels()[q.rawValue])»…", "Switching quality to “\(qualityLabels()[q.rawValue])”…"))
         restartCapture()
     }
 
@@ -141,12 +141,12 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
                             old?.cancel()
                             for c in self.pending where c !== conn { c.cancel() }
                             self.pending = [conn]
-                            self.status("iMac подключён — идёт трансляция ✅")
+                            self.status(t("iMac подключён — идёт трансляция ✅", "iMac connected — streaming ✅"))
                         }
                     case .failed(let e):                        // connection dropped · связь оборвалась
                         mlog("connection failed: \(e)")
                         self.pending.removeAll { $0 === conn }
-                        if self.active === conn { self.active = nil; self.status("Связь прервалась, жду iMac…") }
+                        if self.active === conn { self.active = nil; self.status(t("Связь прервалась, жду iMac…", "Connection lost, waiting for iMac…")) }
                     case .cancelled:
                         self.pending.removeAll { $0 === conn }
                         if self.active === conn { self.active = nil }
@@ -160,13 +160,13 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
                 mlog("listener state = \(st)")
                 if case .ready = st {
                     if let port = l.port { mlog("listening on port \(port)") }
-                    self?.status("Жду iMac в сети… (открой MacMonitor на iMac)")
+                    self?.status(t("Жду iMac по кабелю… (открой MacMonitor на iMac)", "Waiting for iMac over the cable… (open MacMonitor on the iMac)"))
                 }
             }
             l.start(queue: self.captureQueue)                   // start the listener · запускаем слушатель
             listener = l
         } catch {
-            status("Не удалось открыть сеть: \(error.localizedDescription)")
+            status(t("Не удалось открыть сеть: ", "Could not open the network: ") + error.localizedDescription)
         }
     }
 
@@ -240,7 +240,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             // Ask the system for the list of displays and take the main one.
             // Спрашиваем у системы список экранов и берём главный.
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-            guard let display = content.displays.first else { status("Не найден экран для захвата"); return }
+            guard let display = content.displays.first else { status(t("Не найден экран для захвата", "No display found to capture")); return }
 
             // Take settings from the chosen quality preset · берём настройки из пресета
             let p = preset()
@@ -276,7 +276,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             try await s.startCapture()
             stream = s
             mlog("capture STARTED \(outW)x\(outH)")
-            status("Захват идёт. Жду iMac в сети…")
+            status(t("Захват идёт. Жду iMac по кабелю…", "Capturing. Waiting for iMac over the cable…"))
         } catch {
             // Most likely Screen Recording permission is missing — show a clear hint.
             // Скорее всего не выдано разрешение «Запись экрана» — покажем подсказку.
@@ -289,10 +289,11 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     // Экран-подсказка, если система не дала доступ к записи экрана.
     private func showPermissionHelp() {
         DispatchQueue.main.async {
-            let title = NSTextField(labelWithString: "Нужно разрешить «Запись экрана»")
+            let title = NSTextField(labelWithString: t("Нужно разрешить «Запись экрана»", "Screen Recording permission is needed"))
             title.font = .systemFont(ofSize: 20, weight: .semibold); title.alignment = .center
-            let steps = NSTextField(labelWithString:
-                "1. Нажми «Открыть настройки» и включи MacMonitor в списке\n2. Вернись сюда и нажми «Я включил — перезапустить»\n\n(если macOS сама предложит «Завершить и снова открыть» — можно нажать «Позже» и использовать нашу кнопку)")
+            let steps = NSTextField(labelWithString: t(
+                "1. Нажми «Открыть настройки» и включи MacMonitor в списке\n2. Вернись сюда и нажми «Я включил — перезапустить»\n\n(если macOS сама предложит «Завершить и снова открыть» — можно нажать «Позже» и использовать нашу кнопку)",
+                "1. Click “Open Settings” and turn on MacMonitor in the list\n2. Come back here and click “I enabled it — restart”\n\n(if macOS offers its own “Quit & Reopen”, you can click “Later” and use our button)"))
             steps.alignment = .center; steps.font = .systemFont(ofSize: 15)
             steps.textColor = .secondaryLabelColor; steps.maximumNumberOfLines = 0
 
@@ -302,13 +303,13 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
                     NSWorkspace.shared.open(url)
                 }
             }
-            btn.title = "Открыть настройки записи экрана"
+            btn.title = t("Открыть настройки записи экрана", "Open Screen Recording settings")
             btn.bezelStyle = .rounded
             btn.controlSize = .large
 
             // Button 2: clean restart (reliable, unlike macOS auto-relaunch) · чистый перезапуск
             let restart = ClosureButton { relaunchApp() }
-            restart.title = "Я включил — перезапустить"
+            restart.title = t("Я включил — перезапустить", "I enabled it — restart")
             restart.bezelStyle = .rounded
             restart.controlSize = .large
             restart.keyEquivalent = "\r"                     // Enter triggers it · Enter нажимает её
@@ -338,7 +339,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             codecType: kCMVideoCodecType_H264, encoderSpecification: nil,
             imageBufferAttributes: nil, compressedDataAllocator: nil,
             outputCallback: nil, refcon: nil, compressionSessionOut: &session)
-        guard let session else { status("Не удалось создать кодек"); return }
+        guard let session else { status(t("Не удалось создать кодек", "Could not create the encoder")); return }
         // Settings tuned for low-latency live streaming · настройки для «живой» трансляции:
         VTSessionSetProperty(session, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)            // real time · реальное время
         VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse) // no reordering · без перестановки
@@ -380,7 +381,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
-        status("Захват остановлен: \(error.localizedDescription)")
+        status(t("Захват остановлен: ", "Capture stopped: ") + error.localizedDescription)
     }
 
     // ---- COMPRESSED FRAME READY → SEND IT · СЖАТЫЙ КАДР ГОТОВ → ОТПРАВЛЯЕМ ----

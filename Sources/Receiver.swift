@@ -15,7 +15,9 @@ import AVFoundation    // used here to play the audio (AVAudioEngine) · для 
 final class ReceiverViewController: NSViewController {
 
     private let videoView = VideoDisplayView(frame: .zero)      // draw video here · сюда рисуем видео
-    private let hint = NSTextField(labelWithString: "Ищу MacBook по кабелю…\nПроверь, что Маки соединены сетевым кабелем,\nи на MacBook выбрано «Это MacBook».")   // hint shown until the picture arrives · подсказка
+    private let hint = NSTextField(labelWithString: t(
+        "Ищу MacBook по кабелю…\nПроверь, что Маки соединены сетевым кабелем,\nи на MacBook выбрано «Это MacBook».",
+        "Looking for the MacBook over the cable…\nMake sure the Macs are joined by a network cable\nand “This MacBook” is selected on the MacBook."))   // hint shown until the picture arrives · подсказка
 
     private var browser: NWBrowser?                            // finds the MacBook in the network · «искалка»
     private var connection: NWConnection?                      // connection to the MacBook · соединение
@@ -87,7 +89,7 @@ final class ReceiverViewController: NSViewController {
             self.connect(to: first.endpoint)
         }
         b.stateUpdateHandler = { [weak self] st in
-            if case .failed(let e) = st { self?.setHint("Ошибка поиска: \(e.localizedDescription)") }
+            if case .failed(let e) = st { self?.setHint(t("Ошибка поиска: ", "Search error: ") + e.localizedDescription) }
         }
         b.start(queue: netQueue)
         browser = b
@@ -95,12 +97,12 @@ final class ReceiverViewController: NSViewController {
 
     // Connect to the found MacBook · подключаемся к найденному MacBook
     private func connect(to endpoint: NWEndpoint) {
-        setHint("Нашёл MacBook, подключаюсь…")
+        setHint(t("Нашёл MacBook, подключаюсь…", "Found the MacBook, connecting…"))
         let conn = NWConnection(to: endpoint, using: makeNetParams())
         conn.stateUpdateHandler = { [weak self] st in
             switch st {
-            case .ready:  mlog("receiver: подключено к MacBook"); self?.setHint("Подключено. Жду картинку…")
-            case .failed(let e): self?.setHint("Связь оборвалась: \(e.localizedDescription). Ищу заново…"); self?.reset()
+            case .ready:  mlog("receiver: подключено к MacBook"); self?.setHint(t("Подключено. Жду картинку…", "Connected. Waiting for the picture…"))
+            case .failed(let e): self?.setHint(t("Связь оборвалась: ", "Connection lost: ") + e.localizedDescription + t(". Ищу заново…", ". Searching again…")); self?.reset()
             case .cancelled: self?.reset()
             default: break
             }
@@ -123,7 +125,7 @@ final class ReceiverViewController: NSViewController {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] data, _, isComplete, error in
             guard let self else { return }
             if let data, !data.isEmpty { self.appendAndParse(data) }         // parse what arrived · разбираем
-            if error != nil || isComplete { self.setHint("Соединение закрыто. Ищу MacBook заново…"); self.reset(); return }
+            if error != nil || isComplete { self.setHint(t("Соединение закрыто. Ищу MacBook заново…", "Connection closed. Looking for the MacBook again…")); self.reset(); return }
             self.receiveLoop(conn)                                          // wait for the next chunk · ждём ещё
         }
     }

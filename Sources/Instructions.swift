@@ -14,7 +14,7 @@ final class InstructionsViewController: NSViewController {
 
         // "Back" button — returns to the role picker · кнопка «Назад» — на экран выбора роли
         let back = ClosureButton { self.view.window?.contentViewController = RolePickerViewController() }
-        back.title = "‹ Назад"
+        back.title = t("‹ Назад", "‹ Back")
         back.isBordered = false
         back.contentTintColor = .controlAccentColor
         back.font = .systemFont(ofSize: 15, weight: .semibold)
@@ -83,35 +83,43 @@ final class InstructionsViewController: NSViewController {
                 .font: font, .foregroundColor: color, .paragraphStyle: style(before, after)]))
         }
 
-        add("Как пользоваться MacMonitor", 24, .bold, .labelColor, after: 4)
-        add("Приложение показывает экран MacBook на iMac — iMac становится большим монитором. Картинка и звук идут по сетевому кабелю между Маками.",
+        add(t("Как пользоваться MacMonitor", "How to use MacMonitor"), 24, .bold, .labelColor, after: 4)
+        add(t("Приложение показывает экран MacBook на iMac — iMac становится большим монитором. Картинка и звук идут по сетевому кабелю между Маками.",
+              "The app shows the MacBook's screen on the iMac — the iMac becomes a big monitor. Picture and sound travel over a network cable between the Macs."),
             14, .regular, .secondaryLabelColor, after: 16)
 
-        add("Как это устроено", 17, .semibold, .labelColor, before: 4)
-        add("•  Это одно и то же приложение — оно стоит на обоих Маках.\n•  Маки соединены сетевым кабелем (Ethernet / Thunderbolt). Wi-Fi не используется.\n•  На MacBook выбираешь «Это MacBook» — он отдаёт картинку.\n•  На iMac выбираешь «Это iMac» — он показывает.\n•  Мышь и клавиатура остаются на MacBook. iMac — просто экран.",
+        add(t("Как это устроено", "How it works"), 17, .semibold, .labelColor, before: 4)
+        add(t("•  Это одно и то же приложение — оно стоит на обоих Маках.\n•  Маки соединены сетевым кабелем (Ethernet / Thunderbolt). Wi-Fi не используется.\n•  На MacBook выбираешь «Это MacBook» — он отдаёт картинку.\n•  На iMac выбираешь «Это iMac» — он показывает.\n•  Мышь и клавиатура остаются на MacBook. iMac — просто экран.",
+              "•  It's one and the same app — installed on both Macs.\n•  The Macs are joined by a network cable (Ethernet / Thunderbolt). Wi-Fi is not used.\n•  On the MacBook you pick “This MacBook” — it sends the screen.\n•  On the iMac you pick “This iMac” — it shows it.\n•  Mouse and keyboard stay on the MacBook. The iMac is just a screen."),
             14, .regular, .labelColor, after: 18)
 
-        add("Первый раз · на MacBook", 17, .semibold, .labelColor, before: 4)
-        add("1.  Открой MacMonitor и нажми «Это MacBook».\n2.  Появится просьба разрешить «Запись экрана» — нажми кнопку и включи MacMonitor в списке. Это нужно один раз, чтобы приложение видело экран.\n3.  Закрой приложение (⌘Q) и открой снова, опять «Это MacBook».\nГотово — MacBook отдаёт картинку и звук.",
+        add(t("Первый раз · на MacBook", "First time · on the MacBook"), 17, .semibold, .labelColor, before: 4)
+        add(t("1.  Открой MacMonitor и нажми «Это MacBook».\n2.  Появится просьба разрешить «Запись экрана» — нажми кнопку и включи MacMonitor в списке. Это нужно один раз, чтобы приложение видело экран.\n3.  Закрой приложение (⌘Q) и открой снова, опять «Это MacBook».\nГотово — MacBook отдаёт картинку и звук.",
+              "1.  Open MacMonitor and click “This MacBook”.\n2.  It will ask for “Screen Recording” — click the button and turn on MacMonitor in the list. Needed once, so the app can see the screen.\n3.  Quit the app (⌘Q) and open it again, “This MacBook” once more.\nDone — the MacBook sends picture and sound."),
             14, .regular, .labelColor, after: 18)
 
-        add("Первый раз · на iMac", 17, .semibold, .labelColor, before: 4)
-        add("1.  Открой MacMonitor.\n2.  Если macOS скажет, что программа «непроверенная» — это нормально, мы сделали её сами. Нажми на файле правой кнопкой → «Открыть» → ещё раз «Открыть».\n     Не пускает? Открой Терминал, впиши команду ниже, перетащи в неё файл приложения и нажми Enter (пароль не нужен):",
+        add(t("Первый раз · на iMac", "First time · on the iMac"), 17, .semibold, .labelColor, before: 4)
+        add(t("1.  Открой MacMonitor.\n2.  Если macOS скажет, что программа «непроверенная» — это нормально, мы сделали её сами. Нажми на файле правой кнопкой → «Открыть» → ещё раз «Открыть».\n     Не пускает? Открой Терминал, впиши команду ниже, перетащи в неё файл приложения и нажми Enter (пароль не нужен):",
+              "1.  Open MacMonitor.\n2.  If macOS says the app is “unverified” — that's normal, we made it ourselves. Right-click the file → “Open” → “Open” again.\n     Still blocked? Open Terminal, type the command below, drag the app into it and press Enter (no password needed):"),
             14, .regular, .labelColor, after: 6)
         add("xattr -cr ", 13, .regular, .labelColor, after: 6, mono: true)
-        add("3.  Нажми «Это iMac».\niMac сам найдёт MacBook и покажет картинку на весь экран.",
+        add(t("3.  Нажми «Это iMac».\niMac сам найдёт MacBook и покажет картинку на весь экран.",
+              "3.  Click “This iMac”.\nThe iMac finds the MacBook by itself and shows the picture full-screen."),
             14, .regular, .labelColor, after: 18)
 
-        add("Каждый день", 17, .semibold, .labelColor, before: 4)
-        add("•  MacBook: открыл MacMonitor → «Это MacBook».\n•  iMac: открыл MacMonitor → «Это iMac».\n•  Картинка появится сама. Клик или Esc — выйти из полного экрана.",
+        add(t("Каждый день", "Everyday"), 17, .semibold, .labelColor, before: 4)
+        add(t("•  MacBook: открыл MacMonitor → «Это MacBook».\n•  iMac: открыл MacMonitor → «Это iMac».\n•  Картинка появится сама. Клик или Esc — выйти из полного экрана.",
+              "•  MacBook: open MacMonitor → “This MacBook”.\n•  iMac: open MacMonitor → “This iMac”.\n•  The picture appears by itself. Click or Esc to leave full-screen."),
             14, .regular, .labelColor, after: 18)
 
-        add("Звук", 17, .semibold, .labelColor, before: 4)
-        add("Идёт автоматически вместе с картинкой. Включи музыку или видео на MacBook — звук слышно из динамиков iMac.",
+        add(t("Звук", "Sound"), 17, .semibold, .labelColor, before: 4)
+        add(t("Идёт автоматически вместе с картинкой. Включи музыку или видео на MacBook — звук слышно из динамиков iMac.",
+              "Comes automatically with the picture. Play music or a video on the MacBook — you'll hear it from the iMac's speakers."),
             14, .regular, .labelColor, after: 18)
 
-        add("Если что-то не так", 17, .semibold, .labelColor, before: 4)
-        add("•  iMac не находит MacBook — проверь, что сетевой кабель воткнут в оба Мака и на MacBook нажато «Это MacBook». Wi-Fi тут не помогает — нужен именно кабель.\n•  Чёрный экран — закрой оба приложения (⌘Q) и открой заново: сначала MacBook, потом iMac.\n•  Картинка тормозит — на MacBook в окне трансляции переключи качество на «Плавно».",
+        add(t("Если что-то не так", "If something's wrong"), 17, .semibold, .labelColor, before: 4)
+        add(t("•  iMac не находит MacBook — проверь, что сетевой кабель воткнут в оба Мака и на MacBook нажато «Это MacBook». Wi-Fi тут не помогает — нужен именно кабель.\n•  Чёрный экран — закрой оба приложения (⌘Q) и открой заново: сначала MacBook, потом iMac.\n•  Картинка тормозит — на MacBook в окне трансляции переключи качество на «Плавно».",
+              "•  iMac can't find the MacBook — check the network cable is plugged into both Macs and “This MacBook” is selected. Wi-Fi won't help — a cable is required.\n•  Black screen — quit both apps (⌘Q) and reopen: MacBook first, then iMac.\n•  Picture lags — on the MacBook, switch the quality to “Smooth” in the streaming window."),
             14, .regular, .labelColor, after: 20)
 
         return s

@@ -68,17 +68,23 @@ final class RolePickerViewController: NSViewController {
         title.font = .systemFont(ofSize: 34, weight: .bold); title.alignment = .center
 
         // Subtitle question · подзаголовок-вопрос
-        let subtitle = NSTextField(labelWithString: "Кто это устройство?")
+        let subtitle = NSTextField(labelWithString: t("Кто это устройство?", "Which device is this?"))
         subtitle.font = .systemFont(ofSize: 16); subtitle.textColor = .secondaryLabelColor; subtitle.alignment = .center
+
+        // Language toggle (RU / EN) — reloads this screen in the chosen language.
+        // Переключатель языка — перезагружает экран на выбранном языке.
+        let lang = makeLangToggle { self.view.window?.contentViewController = RolePickerViewController() }
 
         // THIS IS THE CHOICE: "This MacBook" card → become the sender.
         // ВОТ ЭТО ВЫБОР: карточка «Это MacBook» → становимся отправителем.
-        let senderCard = GlassCard(emoji: "💻", title: "Это MacBook", subtitle: "Отсюда транслируем экран") {
+        let senderCard = GlassCard(emoji: "💻", title: t("Это MacBook", "This MacBook"),
+                                   subtitle: t("Отсюда транслируем экран", "Sends the screen from here")) {
             RoleRouter.shared.start(role: .sender, window: self.view.window)
         }
         // THIS IS THE CHOICE: "This iMac" card → become the receiver (the screen).
         // ВОТ ЭТО ВЫБОР: карточка «Это iMac» → становимся приёмником (экраном).
-        let receiverCard = GlassCard(emoji: "🖥️", title: "Это iMac", subtitle: "Здесь показываем картинку") {
+        let receiverCard = GlassCard(emoji: "🖥️", title: t("Это iMac", "This iMac"),
+                                     subtitle: t("Здесь показываем картинку", "Shows the picture here")) {
             RoleRouter.shared.start(role: .receiver, window: self.view.window)
         }
 
@@ -88,13 +94,13 @@ final class RolePickerViewController: NSViewController {
 
         // "How to use" link → opens the built-in guide · ссылка «Как пользоваться»
         let help = ClosureButton { self.view.window?.contentViewController = InstructionsViewController() }
-        help.title = "❔  Как пользоваться"
+        help.title = t("❔  Как пользоваться", "❔  How to use")
         help.isBordered = false
         help.contentTintColor = .controlAccentColor
         help.font = .systemFont(ofSize: 14, weight: .medium)
 
         // Stack everything vertically, centered · складываем в вертикальную колонку по центру
-        let stack = NSStackView(views: [title, subtitle, buttons, help])
+        let stack = NSStackView(views: [lang, title, subtitle, buttons, help])
         stack.orientation = .vertical; stack.spacing = 18; stack.alignment = .centerX
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.setCustomSpacing(30, after: subtitle)
@@ -123,7 +129,8 @@ final class RoleRouter {
     func start(role: Role, window: NSWindow?) {
         // sender → SenderViewController, receiver → ReceiverViewController.
         let vc: NSViewController = (role == .sender) ? SenderViewController() : ReceiverViewController()
-        window?.title = (role == .sender) ? "MacMonitor — источник (MacBook)" : "MacMonitor — экран (iMac)"
+        window?.title = (role == .sender) ? t("MacMonitor — источник (MacBook)", "MacMonitor — source (MacBook)")
+                                          : t("MacMonitor — экран (iMac)", "MacMonitor — screen (iMac)")
         window?.setContentSize(NSSize(width: 960, height: 640))
         window?.contentViewController = vc                        // show the chosen screen · показываем экран
         window?.center()
