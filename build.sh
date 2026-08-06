@@ -9,15 +9,17 @@ BUNDLE="$BUILD/$APP.app"
 BIN="$BUILD/bin"
 
 FRAMEWORKS=(-framework AppKit -framework ScreenCaptureKit -framework VideoToolbox \
-            -framework AVFoundation -framework CoreMedia -framework Network -framework CoreGraphics)
+            -framework AVFoundation -framework CoreMedia -framework Network -framework CoreGraphics \
+            -framework WebKit)
 
 echo "→ Чищу старую сборку…"
 rm -rf "$BUNDLE" "$BIN"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources" "$BIN"
 
-echo "→ Копирую Info.plist и иконку…"
+echo "→ Копирую Info.plist, иконку и инструкцию…"
 cp "$DIR/Info.plist" "$BUNDLE/Contents/Info.plist"
 [ -f "$DIR/AppIcon.icns" ] && cp "$DIR/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
+[ -f "$DIR/instruction.html" ] && cp "$DIR/instruction.html" "$BUNDLE/Contents/Resources/instruction.html"
 
 for ARCH in arm64 x86_64; do
   echo "→ Компилирую Objective-C модуль (виртуальный дисплей) для $ARCH…"
