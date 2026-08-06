@@ -22,6 +22,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
 
     // --- Screen capture + encoder · захват экрана и кодек ---
     private var stream: SCStream?                             // the capture stream · сам поток захвата
+    private var vdID: CGDirectDisplayID = 0                   // virtual display we capture · наш виртуальный дисплей
     private let captureQueue = DispatchQueue(label: "capture.queue")   // background thread for capture · отдельный поток
     private var encoder: VTCompressionSession?               // the H.264 compressor · «сжиматель» в H.264
     private var outW: Int32 = 1920                           // width · ширина
@@ -85,7 +86,8 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     // User picked a different quality → restart capture with new settings.
     // Пользователь выбрал другое качество → перезапускаем захват с новыми настройками.
     @objc private func qualityChanged() {
-        guard let q = Quality(rawValue: qualitySeg.selectedSegment) else { return }
+        guard let q = Quality(rawValue: qualitySeg.selectedSegment), q != quality else { return }
+        mlog("qualityChanged -> \(q.rawValue)")
         quality = q
         status(t("Меняю качество на «\(qualityLabels()[q.rawValue])»…", "Switching quality to “\(qualityLabels()[q.rawValue])”…"))
         restartCapture()
@@ -237,19 +239,27 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     // ---- SCREEN CAPTURE · ЗАХВАТ ЭКРАНА ----
     private func startCapture() async {
         do {
-            // Ask the system for the list of displays and take the main one.
-            // Спрашиваем у системы список экранов и берём главный.
-            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-            guard let display = content.displays.first else { status(t("Не найден экран для захвата", "No display found to capture")); return }
+            // Create a virtual (extended) display once — macOS renders the desktop on it
+            // natively, so the picture stays crisp on the iMac instead of being upscaled.
+            // Один раз создаём виртуальный дисплей — картинка рисуется под него нативно.
+            if vdID == 0 {
+                vdID = CGDirectDisplayID(MMCreateVirtualDisplay(2560, 1440, 0))
+                mlog("virtual display id=\(vdID)")
+            }
 
-            // Take settings from the chosen quality preset · берём настройки из пресета
+            // Ask the system for the list of displays and pick our virtual one.
+            // Спрашиваем список экранов и берём наш виртуальный (если он есть).
+            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+            let display = content.displays.first(where: { $0.displayID == vdID }) ?? content.displays.first
+            guard let display else { status(t("Не найден экран для захвата", "No display found to capture")); return }
+
+            // Take fps/bitrate from the quality preset; capture the display at its native size.
+            // fps/битрейт — из пресета; сам дисплей снимаем в его родном разрешении.
             let p = preset()
-            outW = p.w; fps = p.fps; bitrateMbps = p.br
-            // Height from the screen's aspect ratio (even number — required by the codec).
-            // Высоту считаем по пропорциям экрана (чётное число — требование кодека).
-            let ratio = Double(display.height) / Double(display.width)
-            outH = Int32((Double(outW) * ratio / 2).rounded() * 2)
-            mlog("quality \(quality.rawValue): \(outW)x\(outH) @\(fps)fps \(bitrateMbps)Mbps")
+            fps = p.fps; bitrateMbps = p.br
+            outW = Int32(display.width / 2 * 2)      // even width · чётная ширина
+            outH = Int32(display.height / 2 * 2)     // even height · чётная высота
+            mlog("quality \(quality.rawValue): capturing \(outW)x\(outH) @\(fps)fps \(bitrateMbps)Mbps (vd=\(vdID))")
 
             setupEncoder()                                       // prepare the H.264 compressor · готовим кодек
 

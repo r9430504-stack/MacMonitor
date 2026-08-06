@@ -9,7 +9,7 @@ BUNDLE="$BUILD/$APP.app"
 BIN="$BUILD/bin"
 
 FRAMEWORKS=(-framework AppKit -framework ScreenCaptureKit -framework VideoToolbox \
-            -framework AVFoundation -framework CoreMedia -framework Network)
+            -framework AVFoundation -framework CoreMedia -framework Network -framework CoreGraphics)
 
 echo "→ Чищу старую сборку…"
 rm -rf "$BUNDLE" "$BIN"
@@ -20,11 +20,17 @@ cp "$DIR/Info.plist" "$BUNDLE/Contents/Info.plist"
 [ -f "$DIR/AppIcon.icns" ] && cp "$DIR/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
 
 for ARCH in arm64 x86_64; do
-  echo "→ Компилирую для $ARCH…"
+  echo "→ Компилирую Objective-C модуль (виртуальный дисплей) для $ARCH…"
+  clang -c -fobjc-arc -arch ${ARCH} -mmacosx-version-min=13.0 \
+    -o "$BIN/vd-$ARCH.o" "$DIR/Sources/VirtualDisplay.m"
+
+  echo "→ Компилирую Swift для $ARCH…"
   swiftc -O -swift-version 5 \
     -target ${ARCH}-apple-macosx13.0 \
+    -import-objc-header "$DIR/Sources/VirtualDisplay.h" \
     -o "$BIN/$APP-$ARCH" \
     "$DIR/Sources/"*.swift \
+    "$BIN/vd-$ARCH.o" \
     "${FRAMEWORKS[@]}"
 done
 
