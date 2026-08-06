@@ -30,20 +30,22 @@ func qualityLabels() -> [String] {
     [t("Плавно", "Smooth"), t("Баланс", "Balance"), t("Чётко", "Sharp"), t("Макс", "Max")]
 }
 
-// Small "RU | EN" language toggle. onChange is called after the language changes.
-// Маленький переключатель языка. onChange вызывается после смены языка.
-func makeLangToggle(onChange: @escaping () -> Void) -> NSView {
-    func chip(_ title: String, _ lang: AppLang) -> ClosureButton {
-        let b = ClosureButton { if currentLang != lang { setLang(lang); onChange() } }
-        b.title = title
-        b.isBordered = false
-        b.font = .systemFont(ofSize: 13, weight: currentLang == lang ? .bold : .regular)
-        b.contentTintColor = (currentLang == lang) ? .controlAccentColor : .secondaryLabelColor
-        return b
+// Clear "Русский | English" segmented switch. onChange runs after the language changes.
+// Явный сегментный переключатель языка. onChange вызывается после смены языка.
+final class LangControl: NSSegmentedControl {
+    var onChange: (() -> Void)?
+    convenience init(onChange: @escaping () -> Void) {
+        self.init(labels: ["Русский", "English"], trackingMode: .selectOne, target: nil, action: nil)
+        self.onChange = onChange
+        self.selectedSegment = (currentLang == .ru) ? 0 : 1
+        self.target = self
+        self.action = #selector(changed)
+        self.translatesAutoresizingMaskIntoConstraints = false
     }
-    let row = NSStackView(views: [chip("Рус", .ru),
-                                  NSTextField(labelWithString: "·"),
-                                  chip("Eng", .en)])
-    row.orientation = .horizontal; row.spacing = 8; row.alignment = .centerY
-    return row
+    @objc private func changed() {
+        setLang(selectedSegment == 0 ? .ru : .en)   // 0 = Russian, 1 = English · 0 = русский, 1 = английский
+        onChange?()                                  // reload the screen in the new language · перезагрузить экран
+    }
 }
+
+func makeLangToggle(onChange: @escaping () -> Void) -> NSView { LangControl(onChange: onChange) }
