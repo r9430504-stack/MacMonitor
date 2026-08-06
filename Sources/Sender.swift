@@ -21,6 +21,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     private var qualitySeg: NSSegmentedControl!                               // quality switch · переключатель качества (создаём в loadView)
 
     // --- Screen capture + encoder · захват экрана и кодек ---
+    var mode: SourceMode = .virtual                          // mirror or new virtual display · зеркало или новый монитор
     private var stream: SCStream?                             // the capture stream · сам поток захвата
     private var vdID: CGDirectDisplayID = 0                   // virtual display we capture · наш виртуальный дисплей
     private let captureQueue = DispatchQueue(label: "capture.queue")   // background thread for capture · отдельный поток
@@ -239,27 +240,34 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     // ---- SCREEN CAPTURE · ЗАХВАТ ЭКРАНА ----
     private func startCapture() async {
         do {
-            // Create a virtual (extended) display once — macOS renders the desktop on it
-            // natively, so the picture stays crisp on the iMac instead of being upscaled.
-            // Один раз создаём виртуальный дисплей — картинка рисуется под него нативно.
-            if vdID == 0 {
+            // In "virtual" mode create a separate display once — macOS renders the desktop
+            // on it natively (crisp, not upscaled). In "mirror" mode we skip that.
+            // В режиме «виртуальный» создаём отдельный дисплей (нативная картинка);
+            // в режиме «зеркало» — не создаём, берём текущий экран.
+            if mode == .virtual, vdID == 0 {
                 vdID = CGDirectDisplayID(MMCreateVirtualDisplay(2560, 1440, 0))
                 mlog("virtual display id=\(vdID)")
             }
 
-            // Ask the system for the list of displays and pick our virtual one.
-            // Спрашиваем список экранов и берём наш виртуальный (если он есть).
+            // Pick the display to capture · выбираем, какой экран снимать
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-            let display = content.displays.first(where: { $0.displayID == vdID }) ?? content.displays.first
+            let display = (mode == .virtual ? content.displays.first(where: { $0.displayID == vdID }) : content.displays.first)
+                          ?? content.displays.first
             guard let display else { status(t("Не найден экран для захвата", "No display found to capture")); return }
 
-            // Take fps/bitrate from the quality preset; capture the display at its native size.
-            // fps/битрейт — из пресета; сам дисплей снимаем в его родном разрешении.
             let p = preset()
             fps = p.fps; bitrateMbps = p.br
-            outW = Int32(display.width / 2 * 2)      // even width · чётная ширина
-            outH = Int32(display.height / 2 * 2)     // even height · чётная высота
-            mlog("quality \(quality.rawValue): capturing \(outW)x\(outH) @\(fps)fps \(bitrateMbps)Mbps (vd=\(vdID))")
+            if mode == .virtual {
+                // capture the virtual display at its native size · снимаем в родном разрешении
+                outW = Int32(display.width / 2 * 2)
+                outH = Int32(display.height / 2 * 2)
+            } else {
+                // mirror: scale the real screen to the preset width · зеркало: масштабируем под пресет
+                outW = p.w
+                let ratio = Double(display.height) / Double(display.width)
+                outH = Int32((Double(outW) * ratio / 2).rounded() * 2)
+            }
+            mlog("mode=\(mode) quality \(quality.rawValue): capturing \(outW)x\(outH) @\(fps)fps \(bitrateMbps)Mbps")
 
             setupEncoder()                                       // prepare the H.264 compressor · готовим кодек
 

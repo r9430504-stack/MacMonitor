@@ -75,17 +75,17 @@ final class RolePickerViewController: NSViewController {
         // Переключатель языка — перезагружает экран на выбранном языке.
         let lang = makeLangToggle { self.view.window?.contentViewController = RolePickerViewController() }
 
-        // THIS IS THE CHOICE: "This MacBook" card → become the sender.
-        // ВОТ ЭТО ВЫБОР: карточка «Это MacBook» → становимся отправителем.
-        let senderCard = GlassCard(emoji: "💻", title: t("Это MacBook", "This MacBook"),
-                                   subtitle: t("Отсюда транслируем экран", "Sends the screen from here")) {
-            RoleRouter.shared.start(role: .sender, window: self.view.window)
+        // THIS IS THE CHOICE: universal roles — works for ANY Mac, not just MacBook/iMac.
+        // ВОТ ЭТО ВЫБОР: универсальные роли — для ЛЮБОГО Мака, не только MacBook/iMac.
+        // "Send screen" → pick the source mode next (mirror / new display).
+        let senderCard = GlassCard(emoji: "📤", title: t("Отдавать экран", "Send screen"),
+                                   subtitle: t("Этот Мак отдаёт картинку", "This Mac sends the picture")) {
+            self.view.window?.contentViewController = SourceModeViewController()
         }
-        // THIS IS THE CHOICE: "This iMac" card → become the receiver (the screen).
-        // ВОТ ЭТО ВЫБОР: карточка «Это iMac» → становимся приёмником (экраном).
-        let receiverCard = GlassCard(emoji: "🖥️", title: t("Это iMac", "This iMac"),
-                                     subtitle: t("Здесь показываем картинку", "Shows the picture here")) {
-            RoleRouter.shared.start(role: .receiver, window: self.view.window)
+        // "Be a monitor" → this Mac shows the picture.
+        let receiverCard = GlassCard(emoji: "🖥️", title: t("Быть монитором", "Be a monitor"),
+                                     subtitle: t("Этот Мак показывает картинку", "This Mac shows the picture")) {
+            RoleRouter.shared.startReceiver(window: self.view.window)
         }
 
         // Put the two cards in a row · ставим две карточки в ряд
@@ -117,23 +117,75 @@ final class RolePickerViewController: NSViewController {
 }
 
 
-// Device role: either the sender (MacBook) or the receiver (iMac).
-// Роль устройства: либо источник (MacBook), либо приёмник (iMac).
-enum Role { case sender, receiver }
+// How the source shares: mirror the current screen, or create a new virtual display.
+// Как источник отдаёт: зеркалить текущий экран или создать новый виртуальный монитор.
+enum SourceMode { case mirror, virtual }
 
-// Router — switches the window to the right screen after the role is picked.
-// Роутер — переключает окно на нужный экран после выбора роли.
+// Router — switches the window to the right screen after a choice.
+// Роутер — переключает окно на нужный экран после выбора.
 final class RoleRouter {
     static let shared = RoleRouter()                              // one shared instance · одна общая копия
 
-    func start(role: Role, window: NSWindow?) {
-        // sender → SenderViewController, receiver → ReceiverViewController.
-        let vc: NSViewController = (role == .sender) ? SenderViewController() : ReceiverViewController()
-        window?.title = (role == .sender) ? t("MacMonitor — источник (MacBook)", "MacMonitor — source (MacBook)")
-                                          : t("MacMonitor — экран (iMac)", "MacMonitor — screen (iMac)")
+    func startSender(mode: SourceMode, window: NSWindow?) {
+        let vc = SenderViewController()
+        vc.mode = mode                                            // mirror or virtual · зеркало или виртуальный
+        window?.title = t("MacMonitor — источник", "MacMonitor — source")
         window?.setContentSize(NSSize(width: 960, height: 640))
-        window?.contentViewController = vc                        // show the chosen screen · показываем экран
+        window?.contentViewController = vc
         window?.center()
+    }
+
+    func startReceiver(window: NSWindow?) {
+        window?.title = t("MacMonitor — монитор", "MacMonitor — monitor")
+        window?.setContentSize(NSSize(width: 960, height: 640))
+        window?.contentViewController = ReceiverViewController()
+        window?.center()
+    }
+}
+
+
+// Second screen for the source: choose HOW to share the screen.
+// Второй экран источника: выбор, КАК отдавать экран.
+final class SourceModeViewController: NSViewController {
+    override func loadView() {
+        let root = GlassBackground(frame: NSRect(x: 0, y: 0, width: 600, height: 460))
+
+        let back = ClosureButton { self.view.window?.contentViewController = RolePickerViewController() }
+        back.title = t("‹ Назад", "‹ Back")
+        back.isBordered = false; back.contentTintColor = .controlAccentColor
+        back.font = .systemFont(ofSize: 14, weight: .medium)
+
+        let title = NSTextField(labelWithString: t("Как отдавать экран?", "How to share?"))
+        title.font = .systemFont(ofSize: 26, weight: .bold); title.alignment = .center
+
+        // Mirror: show what's already on this Mac · зеркало текущего экрана
+        let mirror = GlassCard(emoji: "🪞", title: t("Зеркалить мой экран", "Mirror my screen"),
+                               subtitle: t("Показать то, что уже на этом Маке", "Show what's already on this Mac")) {
+            RoleRouter.shared.startSender(mode: .mirror, window: self.view.window)
+        }
+        // Virtual: create a separate extended display · отдельный виртуальный монитор
+        let virt = GlassCard(emoji: "🖥️", title: t("Создать новый монитор", "Create a new display"),
+                             subtitle: t("Отдельный виртуальный экран", "A separate virtual screen")) {
+            RoleRouter.shared.startSender(mode: .virtual, window: self.view.window)
+        }
+
+        let cards = NSStackView(views: [mirror, virt])
+        cards.orientation = .horizontal; cards.distribution = .fillEqually; cards.spacing = 20
+
+        let stack = NSStackView(views: [title, cards])
+        stack.orientation = .vertical; stack.spacing = 26; stack.alignment = .centerX
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        back.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(back); root.addSubview(stack)
+        NSLayoutConstraint.activate([
+            back.topAnchor.constraint(equalTo: root.topAnchor, constant: 40),
+            back.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
+            stack.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+            cards.widthAnchor.constraint(equalTo: root.widthAnchor, multiplier: 0.82),
+        ])
+        self.view = root
     }
 }
 
@@ -186,8 +238,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Debug: preset the role via an env var (e.g. MACMON_ROLE=sender). Not for normal use.
         // Отладка: можно сразу задать роль через переменную окружения. Обычному пользователю не нужно.
         if let role = ProcessInfo.processInfo.environment["MACMON_ROLE"] {
-            if role == "sender" { RoleRouter.shared.start(role: .sender, window: w) }
-            else if role == "receiver" { RoleRouter.shared.start(role: .receiver, window: w) }
+            if role == "sender" { RoleRouter.shared.startSender(mode: .virtual, window: w) }
+            else if role == "receiver" { RoleRouter.shared.startReceiver(window: w) }
         }
     }
 
