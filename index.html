@@ -296,8 +296,8 @@
   themeBtn.onclick=()=>{const cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');apply(cur==='dark'?'light':'dark')};
 
   // sticky border
-  const top=document.getElementById('top');
-  addEventListener('scroll',()=>top.classList.toggle('scrolled',scrollY>8));
+  const topBar=document.getElementById('top');
+  addEventListener('scroll',()=>topBar.classList.toggle('scrolled',scrollY>8));
 
   // i18n RU
   const RU={
