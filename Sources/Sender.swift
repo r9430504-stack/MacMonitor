@@ -19,6 +19,11 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
     private let preview = VideoDisplayView(frame: .zero)                      // preview of own screen · предпросмотр
     private let statusLabel = NSTextField(labelWithString: t("Запускаю захват экрана…", "Starting screen capture…"))   // status line
     private var qualitySeg: NSSegmentedControl!                               // quality switch · переключатель качества (создаём в loadView)
+    // Панель управления iMac: громкость, яркость, синхро звука · remote controls for the iMac
+    private let volSlider  = NSSlider(value: 1.0, minValue: 0,    maxValue: 1.0, target: nil, action: nil)
+    private let briSlider  = NSSlider(value: 1.0, minValue: 0.15, maxValue: 1.0, target: nil, action: nil)
+    private let syncSlider = NSSlider(value: 0,   minValue: 0,    maxValue: 0.5, target: nil, action: nil)  // audio delay, sec · задержка звука
+    private var audioDelaySec: Double = 0
 
     // --- Screen capture + encoder · захват экрана и кодек ---
     var mode: SourceMode = .virtual                          // mirror or new virtual display · зеркало или новый монитор
@@ -66,15 +71,34 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
         qualitySeg.action = #selector(qualityChanged)        // on switch → qualityChanged() · при переключении
         qualitySeg.translatesAutoresizingMaskIntoConstraints = false
 
-        // Layout: preview on top, quality switch + status at the bottom · раскладка
+        // --- Панель управления iMac: громкость, яркость, синхро звука ---
+        func labeled(_ emoji: String, _ slider: NSSlider, _ action: Selector) -> NSStackView {
+            slider.target = self; slider.action = action; slider.isContinuous = true
+            let lbl = NSTextField(labelWithString: emoji); lbl.font = .systemFont(ofSize: 15)
+            let s = NSStackView(views: [lbl, slider]); s.orientation = .horizontal; s.spacing = 6
+            slider.widthAnchor.constraint(equalToConstant: 90).isActive = true
+            return s
+        }
+        let controls = NSStackView(views: [
+            labeled("🔊", volSlider, #selector(controlChanged)),
+            labeled("☀️", briSlider, #selector(controlChanged)),
+            labeled("🎚", syncSlider, #selector(syncChanged)),
+        ])
+        controls.orientation = .horizontal; controls.spacing = 18; controls.alignment = .centerY
+        controls.translatesAutoresizingMaskIntoConstraints = false
+
+        // Layout: preview on top, then controls, then quality + status
         root.addSubview(preview)
+        root.addSubview(controls)
         root.addSubview(qualitySeg)
         root.addSubview(statusLabel)
         NSLayoutConstraint.activate([
             preview.topAnchor.constraint(equalTo: root.topAnchor),
             preview.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             preview.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            preview.bottomAnchor.constraint(equalTo: qualitySeg.topAnchor, constant: -8),
+            preview.bottomAnchor.constraint(equalTo: controls.topAnchor, constant: -8),
+            controls.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 12),
+            controls.bottomAnchor.constraint(equalTo: qualitySeg.topAnchor, constant: -8),
             qualitySeg.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 12),
             qualitySeg.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -10),
             statusLabel.leadingAnchor.constraint(equalTo: qualitySeg.trailingAnchor, constant: 12),
@@ -82,6 +106,19 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
             statusLabel.centerYAnchor.constraint(equalTo: qualitySeg.centerYAnchor),
         ])
         self.view = root
+    }
+
+    // Ползунки громкости/яркости → отправляем значения на iMac.
+    @objc private func controlChanged() { sendControl() }
+    // Ползунок синхро → локальная задержка звука (аудио уходит позже, догоняя картинку).
+    @objc private func syncChanged() { audioDelaySec = syncSlider.doubleValue }
+
+    // Пакет управления: [громкость 0..100][яркость 0..100].
+    private func sendControl() {
+        guard let conn = active, conn.state == .ready else { return }
+        let v = UInt8(max(0, min(100, volSlider.doubleValue * 100)))
+        let b = UInt8(max(0, min(100, briSlider.doubleValue * 100)))
+        conn.send(content: packMessage(.control, Data([v, b])), completion: .contentProcessed { _ in })
     }
 
     // User picked a different quality → restart capture with new settings.
@@ -145,6 +182,7 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
                             for c in self.pending where c !== conn { c.cancel() }
                             self.pending = [conn]
                             self.status(t("iMac подключён — идёт трансляция ✅", "iMac connected — streaming ✅"))
+                            self.sendControl()               // send current volume/brightness · шлём начальные громкость/яркость
                         }
                     case .failed(let e):                        // connection dropped · связь оборвалась
                         mlog("connection failed: \(e)")
@@ -231,7 +269,14 @@ final class SenderViewController: NSViewController, SCStreamDelegate, SCStreamOu
                 payload.append(UInt8(min(channels, 255)))
                 withUnsafeBytes(of: UInt32(frames).bigEndian) { payload.append(contentsOf: $0) }
                 for p in planes { payload.append(p) }
-                sendAudio(packMessage(.audio, payload))
+                let msg = packMessage(.audio, payload)
+                // «Синхро»: задержим звук, чтобы он догнал картинку (видео дольше из-за кодека).
+                if audioDelaySec > 0 {
+                    let d = audioDelaySec
+                    captureQueue.asyncAfter(deadline: .now() + d) { [weak self] in self?.sendAudio(msg) }
+                } else {
+                    sendAudio(msg)
+                }
             }
         } catch { }
     }

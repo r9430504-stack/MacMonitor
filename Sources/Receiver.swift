@@ -15,6 +15,7 @@ import AVFoundation    // used here to play the audio (AVAudioEngine) · для 
 final class ReceiverViewController: NSViewController {
 
     private let videoView = VideoDisplayView(frame: .zero)      // draw video here · сюда рисуем видео
+    private let dim = NSView()                                  // dimming overlay for "brightness" · затемнение для «яркости»
     private let hint = NSTextField(labelWithString: t(
         "Ищу MacBook по кабелю…\nПроверь, что Маки соединены сетевым кабелем,\nи на MacBook выбрано «Это MacBook».",
         "Looking for the MacBook over the cable…\nMake sure the Macs are joined by a network cable\nand “This MacBook” is selected on the MacBook."))   // hint shown until the picture arrives · подсказка
@@ -42,6 +43,13 @@ final class ReceiverViewController: NSViewController {
         videoView.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(videoView)
 
+        // Затемняющий слой над видео — это наша «яркость» (0.15…1.0).
+        dim.wantsLayer = true
+        dim.layer?.backgroundColor = NSColor.black.cgColor
+        dim.alphaValue = 0                                      // 0 = полная яркость
+        dim.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(dim)
+
         hint.translatesAutoresizingMaskIntoConstraints = false
         hint.alignment = .center
         hint.font = .systemFont(ofSize: 17)
@@ -54,6 +62,10 @@ final class ReceiverViewController: NSViewController {
             videoView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             videoView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             videoView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            dim.topAnchor.constraint(equalTo: root.topAnchor),
+            dim.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            dim.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            dim.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             hint.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             hint.centerYAnchor.constraint(equalTo: root.centerYAnchor),
         ])
@@ -168,6 +180,15 @@ final class ReceiverViewController: NSViewController {
             }
         } else if type == MsgType.audio.rawValue {
             playAudio(payload)                                  // play the audio · проигрываем звук
+        } else if type == MsgType.control.rawValue {
+            // Управление от источника: [громкость 0..100][яркость 0..100]
+            guard payload.count >= 2 else { return }
+            let vol = Float(payload[0]) / 100.0
+            let bri = CGFloat(payload[1]) / 100.0
+            DispatchQueue.main.async {
+                self.engine.mainMixerNode.outputVolume = vol     // громкость звука на iMac
+                self.dim.alphaValue = 1 - bri                    // яркость = затемнение поверх видео
+            }
         }
     }
 

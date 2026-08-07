@@ -39,7 +39,7 @@ func makeNetParams() -> NWParameters {
 
 // What we send over the network: video settings, a video frame, or a chunk of audio.
 // Что мы пересылаем: настройки видео, кадр картинки или кусок звука.
-enum MsgType: UInt8 { case params = 0, frame = 1, audio = 2 }
+enum MsgType: UInt8 { case params = 0, frame = 1, audio = 2, control = 3 }   // control = громкость/яркость
 
 
 // "Put data into an envelope": [1 byte type][4 bytes length][data].
