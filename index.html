@@ -73,14 +73,14 @@
     border-radius:22px;margin:34px auto 0;max-width:760px;overflow:hidden;box-shadow:var(--shadow)}
   .macbook{position:absolute;left:8%;top:86px}
   .macbook .lid{width:128px;height:82px;border-radius:9px;background:var(--soft);border:2px solid var(--line);display:grid;place-items:center}
-  .macbook .lidscr{width:108px;height:64px;border-radius:5px;background:var(--ink);opacity:.9}
+  .macbook .lidscr{width:108px;height:64px;border-radius:5px;background:#0a2b6e url("screen.svg") center/cover}
   .macbook .base{width:162px;height:9px;background:var(--soft);border:2px solid var(--line);border-radius:0 0 5px 5px;
     margin:-2px 0 0 -17px;clip-path:polygon(11px 0,151px 0,162px 100%,0 100%)}
   .imac{position:absolute;right:7%;top:56px}
   .imac .scr{width:164px;height:102px;border-radius:12px;background:var(--soft);border:2px solid var(--line);display:grid;place-items:center}
-  .imac .inner{width:144px;height:82px;border-radius:6px;background:var(--ink);opacity:.9;overflow:hidden;position:relative}
+  .imac .inner{width:144px;height:82px;border-radius:6px;background:#0a2b6e url("screen.svg") center/cover;overflow:hidden;position:relative}
   .imac .inner::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,var(--mac),var(--imac));opacity:0;animation:lit 3.8s ease-in-out infinite}
-  @keyframes lit{0%,46%{opacity:0}62%,92%{opacity:.55}100%{opacity:0}}
+  @keyframes lit{0%,46%{opacity:0}62%,92%{opacity:.4}100%{opacity:0}}
   .imac .stand{width:70px;height:24px;margin:0 auto;background:var(--soft);border:2px solid var(--line);border-top:none;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
   .imac .foot{width:84px;height:7px;margin:0 auto;background:var(--soft);border:2px solid var(--line);border-radius:4px}
   .devlabel{position:absolute;font:700 13px -apple-system,sans-serif;color:var(--muted)}
