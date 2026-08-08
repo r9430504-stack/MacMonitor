@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0a6cff">
+<script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('anim');</script>
 <meta name="description" content="MacMonitor turns an old 5K iMac into a real external monitor for your MacBook — over a cable, with sound. A tiny native macOS app. ~480 KB, no dependencies.">
 <meta property="og:title" content="MacMonitor — turn an old iMac into a real second display">
 <meta property="og:description" content="Not a screen-capture relay — a real monitor. Wired, low-latency, with system audio. Tiny native macOS app.">
@@ -49,8 +50,10 @@
     display:grid;place-items:center;font-size:15px}
   .top-actions{display:flex;align-items:center;gap:8px}
   .chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;
-    padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-  .chip:hover{color:var(--ink)}
+    padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    transition:color .2s ease,border-color .2s ease,box-shadow .28s ease}
+  .chip:hover{color:var(--ink);border-color:color-mix(in srgb,var(--mac) 40%,var(--line));
+    box-shadow:-7px 0 16px -7px color-mix(in srgb,var(--mac) 60%,transparent),7px 0 16px -7px color-mix(in srgb,var(--imac) 60%,transparent)}
   .lang b{color:var(--ink)}
 
   /* hero */
@@ -62,10 +65,12 @@
   .lede{color:var(--muted);font-size:clamp(17px,2.4vw,21px);margin:0 auto;max-width:60ch;text-wrap:balance}
   .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:28px 0 6px}
   .btn{border-radius:12px;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer;border:1px solid transparent;
-    display:inline-flex;align-items:center;gap:9px;transition:transform .1s ease}
+    display:inline-flex;align-items:center;gap:9px;transition:transform .12s ease,box-shadow .28s ease}
   .btn:active{transform:translateY(1px)}
   .btn-primary{background:linear-gradient(120deg,var(--mac),var(--imac));color:#fff;box-shadow:var(--shadow)}
   .btn-ghost{background:var(--card);border-color:var(--line);color:var(--ink)}
+  .btn-primary:hover{box-shadow:var(--shadow),-12px 0 28px -8px color-mix(in srgb,var(--mac) 78%,transparent),12px 0 28px -8px color-mix(in srgb,var(--imac) 78%,transparent)}
+  .btn-ghost:hover{border-color:color-mix(in srgb,var(--mac) 45%,var(--line));box-shadow:-12px 0 28px -8px color-mix(in srgb,var(--mac) 55%,transparent),12px 0 28px -8px color-mix(in srgb,var(--imac) 55%,transparent)}
   .subnote{color:var(--muted);font-size:13.5px;margin-top:10px}
 
   /* animated scene */
@@ -181,6 +186,12 @@
 
   footer{text-align:center;color:var(--muted);font-size:13.5px;padding:44px 0 60px}
   footer a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+
+  /* smooth staggered reveal (only when JS adds .anim and motion is allowed) */
+  .anim .hero>*,.anim .claim,.anim .sec>h2,.anim .sec>.sub,.anim .feat,.anim .step,.anim .spec,.anim .vs .col,.anim .tblwrap,.anim .final{
+    opacity:0;transform:translateY(16px);
+    transition:opacity .75s cubic-bezier(.22,.61,.36,1),transform .75s cubic-bezier(.22,.61,.36,1)}
+  .anim .in{opacity:1!important;transform:none!important}
 
   [hidden]{display:none!important}
 </style>
@@ -372,6 +383,21 @@
   const savedLang=localStorage.getItem('mm-lang')||'en';
   if(savedLang==='ru')setLang('ru');
   langBtn.onclick=()=>setLang(document.documentElement.lang==='ru'?'en':'ru');
+
+  // smooth staggered reveal
+  (function(){
+    if(!document.documentElement.classList.contains('anim'))return;
+    const targets=[...document.querySelectorAll('.hero>*,.claim,.sec>h2,.sec>.sub,.feat,.step,.spec,.vs .col,.tblwrap,.final')];
+    const groups=new Map();
+    targets.forEach(el=>{const p=el.parentElement;(groups.get(p)||groups.set(p,[]).get(p)).push(el)});
+    groups.forEach(list=>list.forEach((el,i)=>el.style.transitionDelay=(i*70)+'ms'));
+    const reveal=el=>el.classList.add('in');
+    if(!('IntersectionObserver'in window)){targets.forEach(reveal);return}
+    const io=new IntersectionObserver((ents)=>{ents.forEach(e=>{if(e.isIntersecting){reveal(e.target);io.unobserve(e.target)}})},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+    targets.forEach(el=>io.observe(el));
+    // failsafe: never leave content hidden
+    setTimeout(()=>targets.forEach(reveal),2600);
+  })();
 </script>
 </body>
 </html>
