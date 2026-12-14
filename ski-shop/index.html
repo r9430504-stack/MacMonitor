@@ -52,8 +52,9 @@ a{color:inherit}button{font:inherit;color:inherit}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* фильтры */
 .filters{position:sticky;top:60px;z-index:15;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:12px 0 10px;margin-top:14px;border-bottom:1px solid var(--line)}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
-.tabs::-webkit-scrollbar{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px}
+@media(max-width:700px){.filters{position:static}}
+@media(max-width:480px){.tab{padding:0 12px;font-size:13.5px;min-height:38px}.tab small{margin-left:3px}}
 .tab{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 15px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .tab small{color:var(--muted);font-weight:500;margin-left:5px}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
