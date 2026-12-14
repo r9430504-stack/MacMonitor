@@ -174,7 +174,7 @@ const items=[
 
  {id:'helmet-pioneer',cat:'helmets',brand:'Salomon',short:'Pioneer',name:'Шлем Salomon Pioneer, тёмно-синий',photos:3,clean:true,model:'Salomon Pioneer',size:'S (53–56 см)',mat:'корпус с пеной EPS 4D — гасит удар с любой стороны',adj:'колёсико Custom Dial сзади — подгонка по голове',extra:'крепление для экшн-камеры GoPro на макушке, фиксатор ремешка маски сзади, вентиляция, мягкие наушники',cond:'б/у, мелкие потёртости на корпусе',newPrice:'новые шлемы серии Pioneer — около £90–130 (~1,4–2,3 млн сум)',price:450000},
  {id:'helmet-white',cat:'helmets',brand:'Шлем',short:'Белый',name:'Шлем белый',photos:1,size:'',cond:'',price:0},
- {id:'helmet-heyya',cat:'helmets',brand:'uvex',short:'С ленивцем',name:'Детский шлем uvex, розовый с ленивцем',photos:3,clean:true,pair:'goggles-speedy',model:'uvex, похож на детский шлем heyya из набора heyya set',who:'детский, для девочки',size:'',adj:'колёсико сзади — подгонка по голове',extra:'держатель ремешка маски сзади, вентиляция, мягкие наушники, рисунок с ленивцем',cond:'б/у, мелкие царапины на корпусе',newPrice:'набор uvex heyya set (шлем + маска) — около 80–90 € (~1,1–1,3 млн сум)',price:300000},
+ {id:'helmet-heyya',cat:'helmets',rev:'r2',brand:'uvex',short:'С ленивцем',name:'Детский шлем uvex, розовый с ленивцем',photos:3,clean:true,pair:'goggles-speedy',model:'uvex, похож на детский шлем heyya из набора heyya set',who:'детский, для девочки',size:'',adj:'колёсико сзади — подгонка по голове',extra:'держатель ремешка маски сзади, вентиляция, мягкие наушники, рисунок с ленивцем',cond:'б/у, мелкие царапины на корпусе',newPrice:'набор uvex heyya set (шлем + маска) — около 80–90 € (~1,1–1,3 млн сум)',price:300000},
  {id:'helmet-black',cat:'helmets',brand:'Шлем',short:'Чёрный',name:'Шлем чёрный',photos:2,size:'',cond:'',price:0},
  {id:'helmet-lilac',cat:'helmets',brand:'Шлем',short:'Сиреневый',name:'Шлем сиреневый',photos:1,size:'',cond:'',price:0},
 
@@ -193,7 +193,7 @@ const items=[
  {id:'goggles-biwec',cat:'goggles',brand:'Biwec',short:'Две линзы',name:'Маска BIWEC, детская, две линзы',photos:3,clean:true,model:'BIWEC',who:'детская или подростковая',lens:'в комплекте две сменные линзы: жёлтая — для пасмурной погоды, снегопада и тумана; серебристая зеркальная, категория 3, защита от ультрафиолета 100% — для яркого солнца',frame:'голубая с белыми вставками, мягкая подкладка',band:'голубой с салатовым рисунком, регулируемый, на застёжке',size:'',cond:'',price:100000},
  {id:'small',cat:'small',brand:'Мелочи',short:'Чехлы',name:'Чехлы и мешочки',photos:1,cond:'',price:0}
 ];
-items.forEach(i=>{i.pics=Array.from({length:i.photos},(_,n)=>`img/${i.id}-${n+1}.jpg`);i.coverPic=i.pics[(i.cover||1)-1]});
+items.forEach(i=>{i.pics=Array.from({length:i.photos},(_,n)=>`img/${i.id}${i.rev?'-'+i.rev:''}-${n+1}.jpg`);i.coverPic=i.pics[(i.cover||1)-1]});
 
 const CATS=[['skis','Лыжи','Лыжи с креплениями'],['poles','Палки','Палки'],['boots','Ботинки','Ботинки'],['helmets','Шлемы','Шлемы'],['goggles','Маски','Горнолыжные маски'],['bags','Чехлы и сумки','Чехлы и сумки'],['small','Мелочи','Перчатки и мелочи']];
 const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||'';
