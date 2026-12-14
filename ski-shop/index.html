@@ -90,9 +90,6 @@ a{color:inherit}button{font:inherit;color:inherit}
 .cover.photo.clean img{top:0;height:100%;padding:4%}
 .cover .n{position:absolute;z-index:2;left:8px;bottom:8px;background:rgba(11,11,13,.75);color:#fff;border-radius:999px;padding:3px 9px;font:700 11.5px/1.4 var(--sans)}
 /* общие фото */
-.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
-.rooms a{display:block;border-radius:12px;overflow:hidden;aspect-ratio:3/4;box-shadow:var(--shadow)}
-.rooms img{width:100%;height:100%;object-fit:cover;display:block}
 /* страница вещи */
 .crumbs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--muted);padding:22px 0 6px}
 .crumbs a{text-decoration:none;color:var(--ink-2);font-weight:600}.crumbs a:hover{text-decoration:underline}
@@ -193,7 +190,6 @@ const items=[
  {id:'small',cat:'small',brand:'Мелочи',short:'Чехлы',name:'Чехлы и мешочки',photos:1,cond:'',price:0}
 ];
 items.forEach(i=>{i.pics=Array.from({length:i.photos},(_,n)=>`img/${i.id}-${n+1}.jpg`);i.coverPic=i.pics[(i.cover||1)-1]});
-const rooms=['photos/room-1.jpg','photos/room-2.jpg','photos/room-3.jpg'];
 
 const CATS=[['skis','Лыжи','Лыжи с креплениями'],['poles','Палки','Палки'],['boots','Ботинки','Ботинки'],['helmets','Шлемы','Шлемы'],['bags','Чехлы и сумки','Чехлы и сумки'],['small','Мелочи','Перчатки, маски и мелочи']];
 const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||'';
@@ -251,14 +247,12 @@ function home(){
   </div></div>
   ${shown.map(([k,,title])=>`<section class="group"><h2>${title}<span>${items.filter(i=>i.cat===k).length}</span></h2>
    <div class="grid">${items.filter(i=>i.cat===k).map(cardHtml).join('')}</div></section>`).join('')}
-  <section class="group" id="all"><h2>Всё на общих фото<span>3</span></h2>
-   <div class="rooms">${rooms.map((r,n)=>`<a href="${r}" target="_blank" rel="noopener"><img src="${r}" alt="Общее фото снаряжения ${n+1}" loading="lazy"></a>`).join('')}</div></section>
   ${contactHtml()}`;
 }
 
 let gal=[],gi=0;
 function product(i){
- gal=i.clean?i.pics.slice():i.pics.concat(rooms);gi=0;
+ gal=i.pics.slice();gi=0;
  const same=items.filter(x=>x.cat===i.cat&&x.id!==i.id);
  app.innerHTML=`<nav class="crumbs" aria-label="Навигация"><a href="#">Каталог</a><span>›</span><a href="#" data-cat="${i.cat}">${esc(catName(i.cat))}</a></nav>
   <div class="product">
@@ -269,7 +263,7 @@ function product(i){
    <div class="p-info">
     <div class="kicker" style="color:var(--${i.cat})">${esc(catName(i.cat))}${i.who?' · '+esc(i.who):''}</div>
     <h1>${esc(i.name)}</h1>
-    <div class="tags"><span class="tag">${i.sold?'Продано':'В наличии'}</span><span class="tag">${i.pics.length} фото${i.clean?'':' + 3 общих'}</span></div>
+    <div class="tags"><span class="tag">${i.sold?'Продано':'В наличии'}</span><span class="tag">${i.pics.length} фото</span></div>
     ${i.price?`<p class="price-big">${money(i.price)}</p>`:'<p class="price-big tbd">Цена уточняется</p>'}
     ${i.desc?`<p class="p-desc">${esc(i.desc)}</p>`:''}
     <dl class="specs">${fieldsOf(i).map(([k,t])=>`<dt>${t}</dt><dd>${i[k]?esc(i[k]):tbd}</dd>`).join('')}</dl>
@@ -277,7 +271,7 @@ function product(i){
      ${tgUrl?`<a class="btn wide" href="${tgUrl}">Написать в Telegram →</a>`:`<a class="btn wide" href="#contact">Как связаться →</a>`}
      <button class="btn wide ghost" type="button" id="share">Скопировать ссылку на эту вещь</button>
     </div>
-    <p class="hint">${i.clean?'':'Последние фото в галерее — общие снимки, где эта вещь лежит среди остальных. '}Несколько вещей вместе отдадим дешевле.</p>
+    <p class="hint">Несколько вещей вместе отдадим дешевле.</p>
    </div>
   </div>
   ${same.length?`<section class="more"><h2>Ещё: ${esc(catName(i.cat)).toLowerCase()}</h2><div class="grid">${same.map(cardHtml).join('')}</div></section>`:''}
