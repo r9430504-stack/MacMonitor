@@ -172,9 +172,9 @@ const items=[
  {id:'boots-black',cat:'boots',brand:'Ботинки',short:'Чёрные',name:'Ботинки чёрные, взрослые',photos:1,who:'взрослые',size:'',cond:'',price:0,note:'несколько пар, размеры каждой уточняются'},
  {id:'boots-red',cat:'boots',brand:'Ботинки',short:'Красные',name:'Ботинки красные, детские',photos:1,who:'детские',size:'',cond:'',price:0},
 
- {id:'helmet-dark',cat:'helmets',brand:'Salomon',short:'Pioneer',name:'Шлем Salomon Pioneer, тёмно-синий',photos:3,clean:true,model:'Salomon Pioneer',size:'S (53–56 см)',mat:'корпус с пеной EPS 4D — гасит удар с любой стороны',adj:'колёсико Custom Dial сзади — подгонка по голове',extra:'крепление для экшн-камеры GoPro на макушке, фиксатор ремешка маски сзади, вентиляция, мягкие наушники',cond:'б/у, мелкие потёртости на корпусе',newPrice:'новые шлемы серии Pioneer — около £90–130 (~1,4–2,3 млн сум)',price:450000},
+ {id:'helmet-pioneer',cat:'helmets',brand:'Salomon',short:'Pioneer',name:'Шлем Salomon Pioneer, тёмно-синий',photos:3,clean:true,model:'Salomon Pioneer',size:'S (53–56 см)',mat:'корпус с пеной EPS 4D — гасит удар с любой стороны',adj:'колёсико Custom Dial сзади — подгонка по голове',extra:'крепление для экшн-камеры GoPro на макушке, фиксатор ремешка маски сзади, вентиляция, мягкие наушники',cond:'б/у, мелкие потёртости на корпусе',newPrice:'новые шлемы серии Pioneer — около £90–130 (~1,4–2,3 млн сум)',price:450000},
  {id:'helmet-white',cat:'helmets',brand:'Шлем',short:'Белый',name:'Шлем белый',photos:1,size:'',cond:'',price:0},
- {id:'helmet-red',cat:'helmets',brand:'Шлем',short:'Бордовый',name:'Шлем бордовый',photos:2,size:'',cond:'',price:0},
+ {id:'helmet-heyya',cat:'helmets',brand:'uvex',short:'С ленивцем',name:'Детский шлем uvex, розовый с ленивцем',photos:3,clean:true,pair:'goggles-speedy',model:'uvex, похож на детский шлем heyya из набора heyya set',who:'детский, для девочки',size:'',adj:'колёсико сзади — подгонка по голове',extra:'держатель ремешка маски сзади, вентиляция, мягкие наушники, рисунок с ленивцем',cond:'б/у, мелкие царапины на корпусе',newPrice:'набор uvex heyya set (шлем + маска) — около 80–90 € (~1,1–1,3 млн сум)',price:300000},
  {id:'helmet-black',cat:'helmets',brand:'Шлем',short:'Чёрный',name:'Шлем чёрный',photos:2,size:'',cond:'',price:0},
  {id:'helmet-lilac',cat:'helmets',brand:'Шлем',short:'Сиреневый',name:'Шлем сиреневый',photos:1,size:'',cond:'',price:0},
 
@@ -188,7 +188,7 @@ const items=[
 
  {id:'gloves',cat:'small',brand:'Перчатки',short:'7 пар',name:'Перчатки и варежки',photos:2,cond:'',price:0,note:'около 7 пар, есть детские'},
  {id:'goggles-uvex',cat:'goggles',brand:'uvex',short:'Variomatic',name:'Маска uvex с линзой variomatic',photos:2,clean:true,model:'uvex, модель уточняется',lens:'variomatic — фотохромная, сама темнеет на солнце и светлеет в пасмурную погоду; зеркальное покрытие',frame:'чёрная матовая, мягкая подкладка',band:'чёрный, регулируемый, с логотипом uvex',size:'',cond:'',newPrice:'маски uvex с variomatic — около 140–240 € (~1,9–3,3 млн сум)',price:1200000},
- {id:'goggles-speedy',cat:'goggles',brand:'uvex',short:'Speedy pro',name:'Маска uvex speedy pro, детская',photos:2,clean:true,model:'uvex speedy pro',who:'детская, для девочки',lens:'двойная, оранжевая, покрытие supravision против запотевания, защита от ультрафиолета UVA/UVB/UVC',frame:'розовая, мягкая подкладка',band:'бело-розовый с ленивцами и логотипом uvex, регулируемый',size:'',cond:'',newPrice:'около 17–25 € (~230–340 тыс. сум)',price:120000},
+ {id:'goggles-speedy',cat:'goggles',brand:'uvex',short:'Speedy pro',name:'Маска uvex speedy pro, детская',photos:2,clean:true,pair:'helmet-heyya',model:'uvex speedy pro',who:'детская, для девочки',lens:'двойная, оранжевая, покрытие supravision против запотевания, защита от ультрафиолета UVA/UVB/UVC',frame:'розовая, мягкая подкладка',band:'бело-розовый с ленивцами и логотипом uvex, регулируемый',size:'',cond:'',newPrice:'около 17–25 € (~230–340 тыс. сум)',price:120000},
  {id:'goggles-amirsoy',cat:'goggles',brand:'Amirsoy',short:'Фиолетовая',name:'Маска Amirsoy, фиолетовая',photos:2,clean:true,model:'фирменная маска курорта Amirsoy',lens:'сферическая, радужное зеркальное покрытие',frame:'глянцевая фиолетовая, мягкая подкладка в два слоя',band:'фиолетово-белый, регулируемый, с логотипом Amirsoy',size:'',cond:'',price:100000},
  {id:'goggles-biwec',cat:'goggles',brand:'Biwec',short:'Две линзы',name:'Маска BIWEC, детская, две линзы',photos:3,clean:true,model:'BIWEC',who:'детская или подростковая',lens:'в комплекте две сменные линзы: жёлтая — для пасмурной погоды, снегопада и тумана; серебристая зеркальная, категория 3, защита от ультрафиолета 100% — для яркого солнца',frame:'голубая с белыми вставками, мягкая подкладка',band:'голубой с салатовым рисунком, регулируемый, на застёжке',size:'',cond:'',price:100000},
  {id:'small',cat:'small',brand:'Мелочи',short:'Чехлы',name:'Чехлы и мешочки',photos:1,cond:'',price:0}
@@ -225,6 +225,12 @@ function cardHtml(i){
   <div class="card-b"><div class="kicker" style="color:var(--${i.cat})">${esc(catName(i.cat))}${i.who?' · '+esc(i.who):''}</div>
   <h3>${esc(i.name)}</h3><div class="meta">${esc(metaOf(i))}</div>
   ${i.sold?'<span class="pill sold">Продано</span>':i.price?`<span class="pill price">${money(i.price)}</span>`:'<span class="pill">Цена уточняется</span>'}</div></a>`;
+}
+const SET_PRICE={'helmet-heyya':400000,'goggles-speedy':400000};
+function pairHtml(i){
+ const p=i.pair&&items.find(x=>x.id===i.pair);if(!p||p.sold)return'';
+ const sp=SET_PRICE[i.id];
+ return `<section class="more"><h2>Из того же набора</h2>${sp?`<p class="hint" style="margin:-6px 0 16px">Шлем и маску можно взять вместе за ${money(sp)} — дешевле, чем по отдельности.</p>`:''}<div class="grid">${cardHtml(p)}</div></section>`;
 }
 function contactHtml(){
  const w=[['Telegram',tg?`<a href="${tgUrl}">@${esc(tg)}</a>`:''],['Телефон',esc(CONTACT.phone)],['Город',esc(CONTACT.city)],['OLX',CONTACT.olx?`<a href="${esc(CONTACT.olx)}">объявления</a>`:'']];
@@ -278,6 +284,7 @@ function product(i){
     <p class="hint">Несколько вещей вместе отдадим дешевле.</p>
    </div>
   </div>
+  ${pairHtml(i)}
   ${same.length?`<section class="more"><h2>Ещё: ${esc(catName(i.cat)).toLowerCase()}</h2><div class="grid">${same.map(cardHtml).join('')}</div></section>`:''}
   ${contactHtml()}`;
  show(0,i);
