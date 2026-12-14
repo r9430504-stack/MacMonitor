@@ -172,7 +172,7 @@ const items=[
  {id:'boots-black',cat:'boots',brand:'Ботинки',short:'Чёрные',name:'Ботинки чёрные, взрослые',photos:1,who:'взрослые',size:'',cond:'',price:0,note:'несколько пар, размеры каждой уточняются'},
  {id:'boots-red',cat:'boots',brand:'Ботинки',short:'Красные',name:'Ботинки красные, детские',photos:1,who:'детские',size:'',cond:'',price:0},
 
- {id:'helmet-dark',cat:'helmets',brand:'Шлем',short:'Серый',name:'Шлем тёмно-серый',photos:1,size:'',cond:'',price:0},
+ {id:'helmet-dark',cat:'helmets',brand:'Salomon',short:'Pioneer',name:'Шлем Salomon Pioneer, тёмно-синий',photos:3,clean:true,model:'Salomon Pioneer',size:'S (53–56 см)',mat:'корпус с пеной EPS 4D — гасит удар с любой стороны',adj:'колёсико Custom Dial сзади — подгонка по голове',extra:'крепление для экшн-камеры GoPro на макушке, фиксатор ремешка маски сзади, вентиляция, мягкие наушники',cond:'б/у, мелкие потёртости на корпусе',newPrice:'новые шлемы серии Pioneer — около £90–130 (~1,4–2,3 млн сум)',price:450000},
  {id:'helmet-white',cat:'helmets',brand:'Шлем',short:'Белый',name:'Шлем белый',photos:1,size:'',cond:'',price:0},
  {id:'helmet-red',cat:'helmets',brand:'Шлем',short:'Бордовый',name:'Шлем бордовый',photos:2,size:'',cond:'',price:0},
  {id:'helmet-black',cat:'helmets',brand:'Шлем',short:'Чёрный',name:'Шлем чёрный',photos:2,size:'',cond:'',price:0},
@@ -197,7 +197,7 @@ items.forEach(i=>{i.pics=Array.from({length:i.photos},(_,n)=>`img/${i.id}-${n+1}
 
 const CATS=[['skis','Лыжи','Лыжи с креплениями'],['poles','Палки','Палки'],['boots','Ботинки','Ботинки'],['helmets','Шлемы','Шлемы'],['goggles','Маски','Горнолыжные маски'],['bags','Чехлы и сумки','Чехлы и сумки'],['small','Мелочи','Перчатки и мелочи']];
 const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||'';
-const FIELDS=[['model','Модель'],['lens','Линза'],['frame','Оправа'],['who','Для кого'],['len','Длина, см'],['fit','На рост'],['bind','Крепления'],['size','Размер'],['mat','Материал'],['diam','Диаметр трубки'],['grip','Ручка'],['strap','Темляк'],['band','Ремешок'],['cond','Состояние'],['newPrice','Новые стоят'],['note','Примечание']];
+const FIELDS=[['model','Модель'],['lens','Линза'],['frame','Оправа'],['who','Для кого'],['len','Длина, см'],['fit','На рост'],['bind','Крепления'],['size','Размер'],['adj','Регулировка'],['mat','Материал'],['diam','Диаметр трубки'],['grip','Ручка'],['strap','Темляк'],['band','Ремешок'],['cond','Состояние'],['newPrice','Новые стоят'],['extra','Особенности'],['note','Примечание']];
 const NEED={skis:['model','len','bind','cond'],poles:['len','cond'],boots:['size','cond'],helmets:['size','cond'],bags:['cond'],goggles:['model','size','cond'],small:['cond']};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=p=>p.toLocaleString('ru-RU')+' сум';
