@@ -10,7 +10,7 @@
  --bg:#f6f5f1;--surface:#fff;--surface-2:#efede7;--surface-3:#e7e4dc;
  --ink:#14161b;--ink-2:#414754;--muted:#6f7785;--line:#e2dfd7;
  --accent:#c4122f;--btn:#c4122f;--btn-h:#a50e27;
- --skis:#c4122f;--poles:#1c66b0;--boots:#6d3fc0;--helmets:#137a4b;--bags:#8a6a12;--small:#6f7785;
+ --skis:#c4122f;--poles:#1c66b0;--boots:#6d3fc0;--helmets:#137a4b;--bags:#8a6a12;--goggles:#c2410c;--small:#6f7785;
  --shadow:0 1px 2px rgba(20,22,27,.05),0 10px 28px rgba(20,22,27,.07);
  --shadow-h:0 2px 4px rgba(20,22,27,.06),0 18px 40px rgba(20,22,27,.13);
  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
@@ -20,7 +20,7 @@
  --bg:#0b0b0d;--surface:#151517;--surface-2:#1d1d21;--surface-3:#26262b;
  --ink:#f4f4f5;--ink-2:#cdcdd3;--muted:#8d8d98;--line:#27272c;
  --accent:#ff6b7d;--btn:#e02d47;--btn-h:#f0425b;
- --skis:#ff6b7d;--poles:#62b0f5;--boots:#b294f0;--helmets:#4ad295;--bags:#e3c05f;--small:#a0a0aa;
+ --skis:#ff6b7d;--poles:#62b0f5;--boots:#b294f0;--helmets:#4ad295;--bags:#e3c05f;--goggles:#fb923c;--small:#a0a0aa;
  --shadow:0 0 0 1px var(--line);--shadow-h:0 0 0 1px #3a3a42,0 18px 44px rgba(0,0,0,.55);color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:130px}
@@ -186,15 +186,15 @@ const items=[
  {id:'bootbag-black',cat:'bags',brand:'Сумки',short:'Чёрные',name:'Сумки для ботинок чёрные',photos:2,cond:'',price:0,note:'количество уточняется'},
 
  {id:'gloves',cat:'small',brand:'Перчатки',short:'7 пар',name:'Перчатки и варежки',photos:2,cond:'',price:0,note:'около 7 пар, есть детские'},
- {id:'goggles',cat:'small',brand:'Маски',short:'Маски',name:'Горнолыжные маски',photos:1,cond:'',price:0,note:'2–3 штуки'},
+ {id:'goggles',cat:'goggles',brand:'Маски',short:'Маски',name:'Горнолыжные маски',photos:1,cond:'',price:0,note:'2–3 штуки'},
  {id:'small',cat:'small',brand:'Мелочи',short:'Чехлы',name:'Чехлы и мешочки',photos:1,cond:'',price:0}
 ];
 items.forEach(i=>{i.pics=Array.from({length:i.photos},(_,n)=>`img/${i.id}-${n+1}.jpg`);i.coverPic=i.pics[(i.cover||1)-1]});
 
-const CATS=[['skis','Лыжи','Лыжи с креплениями'],['poles','Палки','Палки'],['boots','Ботинки','Ботинки'],['helmets','Шлемы','Шлемы'],['bags','Чехлы и сумки','Чехлы и сумки'],['small','Мелочи','Перчатки, маски и мелочи']];
+const CATS=[['skis','Лыжи','Лыжи с креплениями'],['poles','Палки','Палки'],['boots','Ботинки','Ботинки'],['helmets','Шлемы','Шлемы'],['goggles','Маски','Горнолыжные маски'],['bags','Чехлы и сумки','Чехлы и сумки'],['small','Мелочи','Перчатки и мелочи']];
 const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||'';
 const FIELDS=[['model','Модель'],['who','Для кого'],['len','Длина, см'],['fit','На рост'],['bind','Крепления'],['size','Размер'],['mat','Материал'],['diam','Диаметр трубки'],['grip','Ручка'],['strap','Темляк'],['cond','Состояние'],['newPrice','Новые стоят'],['note','Примечание']];
-const NEED={skis:['model','len','bind','cond'],poles:['len','cond'],boots:['size','cond'],helmets:['size','cond'],bags:['cond'],small:['cond']};
+const NEED={skis:['model','len','bind','cond'],poles:['len','cond'],boots:['size','cond'],helmets:['size','cond'],bags:['cond'],goggles:['model','size','cond'],small:['cond']};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=p=>p.toLocaleString('ru-RU')+' сум';
 const tbd='<span class="tbd">уточняется</span>';
