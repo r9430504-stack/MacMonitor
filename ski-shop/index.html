@@ -84,6 +84,10 @@ a{color:inherit}button{font:inherit;color:inherit}
 .cv i{display:block;font:700 4.7cqw/1.25 Arial,Helvetica,sans-serif;font-style:normal;margin-top:.8cqw}
 .cv strong{display:block;font:700 10.5cqw/1.04 "Times New Roman",Times,Georgia,serif;text-transform:uppercase;margin-top:6cqw;overflow-wrap:break-word}
 .cv strong.m{font-size:9cqw}.cv strong.l{font-size:7.6cqw}
+.cover.clean{background:#f2f2f0}
+.cover.clean img{top:30%;height:66%;object-fit:contain}
+.cover.photo.clean{background:#f2f2f0}
+.cover.photo.clean img{top:0;height:100%;padding:4%}
 .cover .n{position:absolute;z-index:2;left:8px;bottom:8px;background:rgba(11,11,13,.75);color:#fff;border-radius:999px;padding:3px 9px;font:700 11.5px/1.4 var(--sans)}
 /* общие фото */
 .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
@@ -161,7 +165,7 @@ const items=[
  {id:'ski-teal',cat:'skis',brand:'Head',short:'Бирюзовые',name:'Лыжи Head бирюзовые',photos:1,model:'Head, модель уточняется',who:'детские или подростковые',len:'',bind:'красные',cond:'',price:0},
  {id:'ski-short',cat:'skis',brand:'Лыжи',short:'Детские',name:'Детские лыжи, тёмные',photos:2,cover:2,model:'',who:'детские',len:'',bind:'красные',cond:'',price:0},
 
- {id:'pole-black',cat:'poles',brand:'Палки',short:'Чёрные',name:'Палки чёрные с бирюзой',photos:1,len:'',cond:'',price:0},
+ {id:'pole-black',cat:'poles',brand:'Salomon',short:'Shiva',name:'Палки Salomon Shiva, 110 см',photos:2,clean:true,model:'Salomon Shiva, женская модель',who:'женские',len:'110 (44″)',fit:'примерно 155–160 см',mat:'алюминий, 4 звезды',diam:'16 мм',grip:'двухкомпонентная, мятно-чёрная',strap:'регулируемый темляк',cond:'',newPrice:'около 45–50 $ (~560–620 тыс. сум)',price:0},
  {id:'pole-red',cat:'poles',brand:'Палки',short:'Красные',name:'Палки красно-оранжевые',photos:1,len:'',cond:'',price:0},
  {id:'pole-white',cat:'poles',brand:'Палки',short:'Белые',name:'Палки белые',photos:1,len:'',cond:'',price:0},
  {id:'pole-teal',cat:'poles',brand:'Палки',short:'Бирюзовые',name:'Палки бело-бирюзовые',photos:1,len:'',cond:'',price:0},
@@ -194,7 +198,7 @@ const rooms=['photos/room-1.jpg','photos/room-2.jpg','photos/room-3.jpg'];
 
 const CATS=[['skis','Лыжи','Лыжи с креплениями'],['poles','Палки','Палки'],['boots','Ботинки','Ботинки'],['helmets','Шлемы','Шлемы'],['bags','Чехлы и сумки','Чехлы и сумки'],['small','Мелочи','Перчатки, маски и мелочи']];
 const catName=c=>(CATS.find(x=>x[0]===c)||[])[1]||'';
-const FIELDS=[['model','Модель'],['who','Для кого'],['len','Длина, см'],['bind','Крепления'],['size','Размер'],['cond','Состояние'],['note','Примечание']];
+const FIELDS=[['model','Модель'],['who','Для кого'],['len','Длина, см'],['fit','На рост'],['bind','Крепления'],['size','Размер'],['mat','Материал'],['diam','Диаметр трубки'],['grip','Ручка'],['strap','Темляк'],['cond','Состояние'],['newPrice','Новые стоят'],['note','Примечание']];
 const NEED={skis:['model','len','bind','cond'],poles:['len','cond'],boots:['size','cond'],helmets:['size','cond'],bags:['cond'],small:['cond']};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=p=>p.toLocaleString('ru-RU')+' сум';
@@ -207,13 +211,13 @@ if(tgUrl){const t=document.getElementById('topTg');t.href=tgUrl;t.textContent='T
 
 function coverHtml(i){
  const len=i.short.length;
- return `<div class="cover" style="--c:var(--${i.cat})"><img src="${i.coverPic}" alt="" loading="lazy" decoding="async">
+ return `<div class="cover${i.clean?' clean':''}" style="--c:var(--${i.cat})"><img src="${i.coverPic}" alt="" loading="lazy" decoding="async">
   <div class="cv"><b>${esc(i.brand)}</b><i>${esc(catName(i.cat))}${i.who?' · '+esc(i.who):''}</i><strong class="${len>14?'l':len>9?'m':''}">${esc(i.short)}</strong></div>
   ${i.pics.length>1?`<span class="n">${i.pics.length} фото</span>`:''}</div>`;
 }
 function metaOf(i){
  const a=[];
- if(i.len)a.push(i.len+' см');if(i.size)a.push('размер '+i.size);if(i.cond)a.push(i.cond);
+ if(i.len)a.push(/^\d+$/.test(i.len)?i.len+' см':i.len.replace(/^(\d+)/,'$1 см'));if(i.fit)a.push('рост '+i.fit.replace('примерно ','~'));if(i.size)a.push('размер '+i.size);if(i.cond)a.push(i.cond);
  if(!a.length)a.push(i.cat==='skis'?'длина уточняется':i.cat==='boots'||i.cat==='helmets'?'размер уточняется':'б/у');
  return a.join(' · ');
 }
@@ -255,7 +259,7 @@ function home(){
 
 let gal=[],gi=0;
 function product(i){
- gal=i.pics.concat(rooms);gi=0;
+ gal=i.clean?i.pics.slice():i.pics.concat(rooms);gi=0;
  const same=items.filter(x=>x.cat===i.cat&&x.id!==i.id);
  app.innerHTML=`<nav class="crumbs" aria-label="Навигация"><a href="#">Каталог</a><span>›</span><a href="#" data-cat="${i.cat}">${esc(catName(i.cat))}</a></nav>
   <div class="product">
@@ -266,7 +270,7 @@ function product(i){
    <div class="p-info">
     <div class="kicker" style="color:var(--${i.cat})">${esc(catName(i.cat))}${i.who?' · '+esc(i.who):''}</div>
     <h1>${esc(i.name)}</h1>
-    <div class="tags"><span class="tag">${i.sold?'Продано':'В наличии'}</span><span class="tag">${i.pics.length} фото + 3 общих</span></div>
+    <div class="tags"><span class="tag">${i.sold?'Продано':'В наличии'}</span><span class="tag">${i.pics.length} фото${i.clean?'':' + 3 общих'}</span></div>
     ${i.price?`<p class="price-big">${money(i.price)}</p>`:'<p class="price-big tbd">Цена уточняется</p>'}
     ${i.desc?`<p class="p-desc">${esc(i.desc)}</p>`:''}
     <dl class="specs">${fieldsOf(i).map(([k,t])=>`<dt>${t}</dt><dd>${i[k]?esc(i[k]):tbd}</dd>`).join('')}</dl>
@@ -274,7 +278,7 @@ function product(i){
      ${tgUrl?`<a class="btn wide" href="${tgUrl}">Написать в Telegram →</a>`:`<a class="btn wide" href="#contact">Как связаться →</a>`}
      <button class="btn wide ghost" type="button" id="share">Скопировать ссылку на эту вещь</button>
     </div>
-    <p class="hint">Последние фото в галерее — общие снимки, где эта вещь лежит среди остальных. Несколько вещей вместе отдадим дешевле.</p>
+    <p class="hint">${i.clean?'':'Последние фото в галерее — общие снимки, где эта вещь лежит среди остальных. '}Несколько вещей вместе отдадим дешевле.</p>
    </div>
   </div>
   ${same.length?`<section class="more"><h2>Ещё: ${esc(catName(i.cat)).toLowerCase()}</h2><div class="grid">${same.map(cardHtml).join('')}</div></section>`:''}
@@ -288,7 +292,7 @@ function product(i){
 function show(n,i){
  gi=(n+gal.length)%gal.length;
  const first=gi===0&&i;
- document.getElementById('gMain').innerHTML=first?coverHtml(i):`<div class="cover photo"><img src="${gal[gi]}" alt="Фото ${gi+1}"></div>`;
+ document.getElementById('gMain').innerHTML=first?coverHtml(i):`<div class="cover photo${i&&i.clean&&gi<i.pics.length?' clean':''}"><img src="${gal[gi]}" alt="Фото ${gi+1}"></div>`;
  document.getElementById('gNum').textContent=`${gi+1} из ${gal.length}`;
  document.getElementById('gFull').href=gal[gi];
  [...document.getElementById('gThumbs').children].forEach((b,k)=>b.setAttribute('aria-current',k===gi));
